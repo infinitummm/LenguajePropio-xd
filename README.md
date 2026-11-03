@@ -92,9 +92,11 @@ LenguajePropio-xd/
 │   ├── manual_usuario.md # Manual de usuario y catálogo de instrucciones.
 │   └── reglas_semanticas.md # Especificación formal de tipos y símbolos.
 ├── src/                  # Motores de análisis y ejecución.
-│   ├── core/             # Librerías PROPIAS en Python Puro (cero Pandas/NumPy/Matplotlib).
-│   │   ├── datos_momeros.py       # TablaMomo, SerieMomo, Parser CSV propio.
+│   ├── core/             # Librerías PROPIAS en Python Puro (cero Pandas/NumPy/Matplotlib/Scikit-learn).
+│   │   ├── datos_momeros.py       # TablaMomo, SerieMomo, Parser CSV y JSON nativo.
 │   │   ├── matematica_momera.py   # VectorMomo, estadística, números aleatorios y álgebra propia.
+│   │   ├── matrices_momeras.py    # MatrizMomera (NumPy propio): producto matricial, transpuesta.
+│   │   ├── ia_momera.py           # Machine Learning: Regresión OLS, Perceptrón, Red MLP, Árboles, K-Means.
 │   │   ├── estructuras_momeras.py # PilaMomera, ColaMomera, ListaMomera, MapaMomero.
 │   │   └── graficas_momeras.py    # Motor de renderizado PNG propio en Python puro.
 │   ├── semantica/        # Analizador semántico y ejecutor.
@@ -120,9 +122,11 @@ Aquí tienes las "palabras mágicas" de MomoLang XD, divididas por categorías:
 | Instrucción | ¿Qué hace? | Ejemplo |
 | :--- | :--- | :--- |
 | `when haces ... xd` | Imprime un mensaje o resultado en la consola. | `when haces "Hola mundo" xd` |
-| `id = pasa_el_pack "ruta" xd` | Carga un archivo CSV en una variable. | `ventas = pasa_el_pack "datos/ventas.csv" xd` |
+| `id = pasa_el_pack "ruta" xd` | Carga un archivo CSV o JSON automáticamente en una variable. | `ventas = pasa_el_pack "datos/ventas.csv" xd` |
 | `... separador ";"` | Úsalo si tu CSV usa punto y coma en vez de comas. | `datos = pasa_el_pack "a.csv" separador ";" xd` |
-| `subir_al_grupo id en "ruta" xd` | Guarda los datos procesados en un nuevo CSV. | `subir_al_group resumen en "salida.csv" xd` |
+| `id = cargar_momo_json("ruta.json") xd` | Carga un archivo JSON estructurado en una TablaMomo. | `usuarios = cargar_momo_json("datos/usuarios.json") xd` |
+| `crear_tabla_momo(columnas, filas) xd` | Crea una tabla de datos directamente en memoria. | `t = crear_tabla_momo(["x", "y"], [[1, 2], [3, 4]]) xd` |
+| `subir_al_grupo id en "ruta" xd` | Guarda los datos procesados en un nuevo archivo CSV o JSON. | `subir_al_grupo resumen en "salida.csv" xd` |
 
 ### Operaciones en la Tubería (`|:v>`)
 Estas operaciones se encadenan para transformar los datos paso a paso.
@@ -182,6 +186,40 @@ MomoLang XD cuenta con un motor propio de renderizado rasterizado en Python est�
 
 *(Todos aceptan parámetros opcionales como `titulo`, `eje_x`, `eje_y` y `guardar "ruta.png"` para exportar la imagen).*
 
+### Paradigma Funcional
+MomoLang XD incorpora soporte para funciones de primera clase y funciones de orden superior para procesamiento funcional de colecciones:
+
+| Instrucción | ¿Qué hace? | Ejemplo |
+| :--- | :--- | :--- |
+| `mapear_momo(col, fn)` | Aplica una función transformadora a cada elemento. | `dobles = mapear_momo(nums, duplicar) xd` |
+| `filtrar_momo(col, fn)` | Filtra los elementos que cumplan una condición. | `mayores = filtrar_momo(nums, es_mayor) xd` |
+| `reducir_momo(col, fn, acum)` | Acumula los elementos de izquierda a derecha. | `total = reducir_momo(nums, sumar, 0) xd` |
+
+### Álgebra Matricial (Equivalente a NumPy)
+Estructura bidimensional `MatrizMomera` para cálculo matricial rápido en Python puro:
+
+| Instrucción | ¿Qué hace? | Ejemplo |
+| :--- | :--- | :--- |
+| `crear_matriz_momera(lista_2d)` | Crea una matriz a partir de listas anidadas. | `A = crear_matriz_momera([[1, 2], [3, 4]]) xd` |
+| `matriz_ceros(filas, cols)` | Genera una matriz llena de ceros. | `Z = matriz_ceros(3, 3) xd` |
+| `matriz_unos(filas, cols)` | Genera una matriz llena de unos. | `U = matriz_unos(2, 4) xd` |
+| `matriz_identidad(n)` | Genera la matriz identidad $I_n$. | `I = matriz_identidad(3) xd` |
+| `matriz_aleatoria(f, c)` | Genera matriz con valores uniformes aleatorios. | `R = matriz_aleatoria(2, 2) xd` |
+| `multiplicar_matrices_pro(A, B)` | Multiplicación de matrices / Producto punto $A \times B$. | `C = multiplicar_matrices_pro(A, B) xd` |
+| `transponer_matriz(A)` | Obtiene la transpuesta $A^T$. | `At = transponer_matriz(A) xd` |
+| `datos_matriz(A)` | Extrae los datos nativos de la matriz como lista. | `vals = datos_matriz(A) xd` |
+
+### Inteligencia Artificial y Machine Learning
+Algoritmos canónicos de aprendizaje automático implementados 100% desde cero en Python estándar (sin Scikit-learn ni TensorFlow):
+
+| Módulo / Modelo | Instrucciones | Descripción y Ejemplo |
+| :--- | :--- | :--- |
+| **Regresión Lineal (OLS)** | `entrenar_regresion_momera(X, y)`<br>`predecir_regresion_momera(m, x)`<br>`coeficientes_regresion(m)` | Ajuste analítico de recta por Mínimos Cuadrados Ordinarios ($y = mx + b$).<br>`reg = entrenar_regresion_momera(x, y) xd`<br>`nota = predecir_regresion_momera(reg, 4.5) xd` |
+| **Perceptrón Simple** | `crear_neurona_momera(entradas, [act])`<br>`entrenar_neurona_momera(n, X, y, ep, tasa)`<br>`predecir_neurona(n, x)` | Neurona artificial de Rosenblatt con función sigmoide para clasificación binaria lineal.<br>`n = crear_neurona_momera(2) xd`<br>`entrenar_neurona_momera(n, X, y, 100, 0.1) xd` |
+| **Red Neuronal MLP (Cerebro)** | `crear_cerebro_momero([capas])`<br>`entrenar_cerebro_momero(c, X, y, ep, tasa)`<br>`predecir_con_la_grasa(c, x)`<br>`obtener_perdida_cerebro(c)` | Perceptrón multicapa con Backpropagation y gradiente descendente para clasificación no lineal.<br>`c = crear_cerebro_momero([2, 4, 1]) xd`<br>`entrenar_cerebro_momero(c, X, y, 300, 0.1) xd` |
+| **Árbol de Decisión CART** | `crear_arbol_momero([profundidad])`<br>`entrenar_arbol_momero(a, X, y)`<br>`predecir_arbol_momero(a, x)`<br>`mostrar_arbol_momero(a)` | Árbol binario inductivo basado en reducción de Impureza de Gini.<br>`arbol = crear_arbol_momero(3) xd`<br>`clase = predecir_arbol_momero(arbol, [20, 5]) xd` |
+| **K-Means Clustering** | `agrupar_kmeans_momero(X, k, [max_iter])`<br>`obtener_centroides_momeros(km)`<br>`obtener_etiquetas_clusters(km)`<br>`predecir_cluster_momero(km, x)` | Agrupamiento no supervisado con algoritmo de Lloyd y distancia euclidiana.<br>`km = agrupar_kmeans_momero(datos, 3) xd`<br>`c = predecir_cluster_momero(km, nuevo) xd` |
+
 ---
 
 ## Automatización con `Makefile`
@@ -193,6 +231,7 @@ Para no tener que escribir comandos largos, el proyecto incluye un `Makefile`. S
 | `make help` | Muestra la lista de todos los comandos disponibles. |
 | `make build` | Compila la gramática ANTLR4 y genera el lexer/parser en Python. |
 | `make run` | Ejecuta el programa principal (`ejemplos/programa_correcto1.xd`). |
+| `make run-ml` | Ejecuta la demostración de Machine Learning y Paradigma Funcional. |
 | `make run-caso-estudio` | Ejecuta el caso de estudio integral final con estructuras de datos y generación de 4 gráficas PNG. |
 | `make run-control` | Ejecuta el programa de control de flujo y funciones (`programa_control_funciones.xd`). |
 | `make run-completo` | Ejecuta el pipeline completo combinando funciones y datos CSV (`programa_analisis_completo.xd`). |

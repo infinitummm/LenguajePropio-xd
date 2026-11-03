@@ -674,3 +674,146 @@ def graficar_cajas(tabla, col_x: str, col_y: str = None, titulo: str = "Diagrama
 
     lienzo.exportar_png(ruta_salida)
     return ruta_salida
+
+
+# =============================================================================
+# 5. VISOR INTERACTIVO NATIVO (100% Python Estándar con Tkinter)
+# =============================================================================
+
+def mostrar_galeria_graficas(rutas_png: list[str]):
+    """
+    Abre una ventana gráfica interactiva en Python estándar (tkinter)
+    mostrando las imágenes PNG generadas y finaliza al presionar cualquier tecla o botón.
+    """
+    if not rutas_png:
+        return
+
+    rutas_validas = [r for r in rutas_png if os.path.exists(r)]
+    if not rutas_validas:
+        return
+
+    # Si no hay pantalla gráfica activa (ej. entorno headless / CI), retornar silenciosamente
+    if not os.environ.get("DISPLAY") and os.name != "nt":
+        return
+
+    try:
+        import tkinter as tk
+    except ImportError:
+        return
+
+    try:
+        root = tk.Tk()
+    except Exception:
+        return
+
+    root.title("Visor de Gráficas MomoLang XD :v")
+    root.configure(bg="#1E1E2E")
+    root.geometry("780x570")
+    root.minsize(740, 520)
+
+    idx_actual = [0]
+    imagenes_cache = {}
+
+    for ruta in rutas_validas:
+        try:
+            imagenes_cache[ruta] = tk.PhotoImage(file=ruta)
+        except Exception:
+            pass
+
+    if not imagenes_cache:
+        root.destroy()
+        return
+
+    rutas_activas = [r for r in rutas_validas if r in imagenes_cache]
+
+    # Marco superior de información
+    top_frame = tk.Frame(root, bg="#1E1E2E", pady=8)
+    top_frame.pack(side=tk.TOP, fill=tk.X)
+
+    lbl_info = tk.Label(
+        top_frame,
+        text="",
+        font=("Helvetica", 11, "bold"),
+        fg="#CDD6F4",
+        bg="#1E1E2E"
+    )
+    lbl_info.pack(side=tk.LEFT, padx=15)
+
+    # Contenedor central de la imagen
+    lbl_imagen = tk.Label(root, bg="#11111B")
+    lbl_imagen.pack(expand=True, fill=tk.BOTH, padx=10, pady=5)
+
+    def cerrar(evento=None):
+        root.destroy()
+
+    btn_prev = None
+    btn_next = None
+
+    def actualizar_vista():
+        ruta = rutas_activas[idx_actual[0]]
+        img = imagenes_cache[ruta]
+        lbl_imagen.configure(image=img)
+        nombre_archivo = os.path.basename(ruta)
+        lbl_info.configure(text=f"[{idx_actual[0] + 1}/{len(rutas_activas)}] {nombre_archivo}")
+        if btn_prev and btn_next:
+            btn_prev.configure(state=tk.NORMAL if idx_actual[0] > 0 else tk.DISABLED)
+            btn_next.configure(state=tk.NORMAL if idx_actual[0] < len(rutas_activas) - 1 else tk.DISABLED)
+
+    def anterior():
+        if idx_actual[0] > 0:
+            idx_actual[0] -= 1
+            actualizar_vista()
+
+    def siguiente():
+        if idx_actual[0] < len(rutas_activas) - 1:
+            idx_actual[0] += 1
+            actualizar_vista()
+
+    # Marco inferior de navegación y salida
+    bottom_frame = tk.Frame(root, bg="#1E1E2E", pady=8)
+    bottom_frame.pack(side=tk.BOTTOM, fill=tk.X)
+
+    if len(rutas_activas) > 1:
+        btn_prev = tk.Button(
+            bottom_frame, text="◀ Anterior (←)", command=anterior,
+            bg="#313244", fg="#CDD6F4", activebackground="#45475A",
+            font=("Helvetica", 9, "bold"), padx=10, pady=4, relief=tk.FLAT
+        )
+        btn_prev.pack(side=tk.LEFT, padx=15)
+
+        btn_next = tk.Button(
+            bottom_frame, text="Siguiente (→) ▶", command=siguiente,
+            bg="#313244", fg="#CDD6F4", activebackground="#45475A",
+            font=("Helvetica", 9, "bold"), padx=10, pady=4, relief=tk.FLAT
+        )
+        btn_next.pack(side=tk.LEFT, padx=5)
+
+    lbl_ayuda = tk.Label(
+        bottom_frame,
+        text="Presiona cualquier tecla o el botón para finalizar el programa :v",
+        font=("Helvetica", 9, "italic"),
+        fg="#A6ADC8",
+        bg="#1E1E2E"
+    )
+    lbl_ayuda.pack(side=tk.LEFT, expand=True)
+
+    btn_cerrar = tk.Button(
+        bottom_frame, text="Finalizar y Salir", command=cerrar,
+        bg="#E78284", fg="#11111B", activebackground="#EA999C",
+        font=("Helvetica", 10, "bold"), padx=12, pady=4, relief=tk.FLAT, cursor="hand2"
+    )
+    btn_cerrar.pack(side=tk.RIGHT, padx=15)
+
+    def manejar_tecla(e):
+        if e.keysym == "Left" and len(rutas_activas) > 1:
+            anterior()
+        elif e.keysym == "Right" and len(rutas_activas) > 1:
+            siguiente()
+        else:
+            cerrar()
+
+    root.bind("<Key>", manejar_tecla)
+
+    actualizar_vista()
+    print(f"\n[Visor :v] Mostrando {len(rutas_activas)} gráfica(s). Presiona cualquier tecla o el botón para finalizar...")
+    root.mainloop()

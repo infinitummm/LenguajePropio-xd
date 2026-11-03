@@ -143,6 +143,13 @@ class ListaMomera:
     def __len__(self):
         return len(self._elementos)
 
+    def __iter__(self):
+        return iter(self._elementos)
+
+    @property
+    def datos(self):
+        return self._elementos
+
     def __getitem__(self, indice):
         return self.obtener(indice)
 

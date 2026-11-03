@@ -23,6 +23,14 @@ from src.core.matematica_momera import (
     momo_random
 )
 from src.core.estructuras_momeras import PilaMomera, ColaMomera, ListaMomera, MapaMomero
+from src.core.matrices_momeras import MatrizMomera
+from src.core.ia_momera import (
+    RegresionLinealMomera,
+    PerceptronMomero,
+    CerebroMomero,
+    ArbolDecisionMomero,
+    KMeansMomero
+)
 from src.core.graficas_momeras import (
     graficar_barras,
     graficar_lineas,
@@ -50,6 +58,7 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
         self.ts = tabla_simbolos or TablaSimbolos()
         self.tabla_actual = None  # Contexto activo para resolución de columnas en pipelines
         self.salidas_generadas = []
+        self.graficas_generadas = []
 
     def visitPrograma(self, ctx: LenguajeMomoXDParser.ProgramaContext):
         resultado = None
@@ -455,6 +464,7 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
             raise ErrorSemantico(f"Tipo de visualización no soportado: '{tipo_graf}'", linea=ctx.start.line, columna=ctx.start.column)
 
         print(f"[Visualización PNG :v] '{tipo_graf}' generado exitosamente en '{archivo}'.")
+        self.graficas_generadas.append(archivo)
         return None
 
     # -------------------------------------------------------------------------
@@ -681,7 +691,12 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
             if self.tabla_actual is not None and isinstance(self.tabla_actual, TablaMomo):
                 if nombre_id in self.tabla_actual.columnas:
                     return self.tabla_actual[nombre_id].vector
-            return self.ts.obtener(nombre_id, linea=ctx.start.line, columna=ctx.start.column)
+            if self.ts.existe(nombre_id):
+                return self.ts.obtener(nombre_id, linea=ctx.start.line, columna=ctx.start.column)
+            func_u = self.ts.obtener_funcion(nombre_id)
+            if func_u is not None:
+                return func_u
+            return nombre_id
         elif ctx.funcionAgg():
             nombre_id = ctx.funcionAgg().getText()
             if self.tabla_actual is not None and isinstance(self.tabla_actual, TablaMomo):
@@ -696,6 +711,11 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
         indice = self.visit(ctx.expresionAritmetica())
 
         if isinstance(coleccion, (ListaMomera, list)):
+            try:
+                return coleccion[int(indice)]
+            except Exception as e:
+                raise ErrorSemantico(str(e), linea=ctx.start.line, columna=ctx.start.column)
+        elif isinstance(coleccion, MatrizMomera):
             try:
                 return coleccion[int(indice)]
             except Exception as e:
@@ -734,6 +754,65 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
             clave = ctx.ID().getText()
         valor = self.visit(ctx.expresionAritmetica())
         return clave, valor
+
+    def _normalizar_datos_para_ml(self, datos):
+        """Convierte estructuras nativas del DSL a listas estándar para ML."""
+        if isinstance(datos, VectorMomo):
+            return list(datos.datos)
+        elif isinstance(datos, ListaMomera):
+            return [self._normalizar_datos_para_ml(x) for x in datos]
+        elif isinstance(datos, MatrizMomera):
+            return datos.a_lista()
+        elif isinstance(datos, (list, tuple)):
+            return [self._normalizar_datos_para_ml(x) if isinstance(x, (list, tuple, ListaMomera, VectorMomo, MatrizMomera)) else x for x in datos]
+        return datos
+
+    def _invocar_callable(self, func_ref, args, linea=None, columna=None):
+        """Invoca una función de usuario (SimboloFuncion), función nativa o callable de Python."""
+        if isinstance(func_ref, SimboloFuncion):
+            if len(args) != len(func_ref.parametros):
+                raise ErrorSemantico(
+                    f"La función '{func_ref.nombre}' espera {len(func_ref.parametros)} argumento(s) pero recibió {len(args)}.",
+                    linea=linea,
+                    columna=columna,
+                    tipo_error="ARIDAD_INCORRECTA"
+                )
+            ts_anterior = self.ts
+            self.ts = func_ref.ambito_definicion.crear_hijo()
+            for param, arg in zip(func_ref.parametros, args):
+                self.ts.definir(param, arg)
+            try:
+                self.visit(func_ref.cuerpo_ctx)
+                return None
+            except RetornoMomoException as ret:
+                return ret.valor
+            finally:
+                self.ts = ts_anterior
+        elif callable(func_ref):
+            return func_ref(*args)
+        elif isinstance(func_ref, str):
+            func_u = self.ts.obtener_funcion(func_ref)
+            if func_u is not None:
+                return self._invocar_callable(func_u, args, linea=linea, columna=columna)
+            nombre_b = func_ref.lower().strip()
+            if nombre_b in ("duplicar", "doble"):
+                return args[0] * 2
+            elif nombre_b in ("cuadrado",):
+                return args[0] ** 2
+            elif nombre_b in ("es_par",):
+                return (args[0] % 2) == 0
+            elif nombre_b in ("es_impar",):
+                return (args[0] % 2) != 0
+            elif nombre_b in ("es_positivo",):
+                return args[0] > 0
+            elif nombre_b in ("sumar", "sumar_papus"):
+                return args[0] + args[1]
+            elif nombre_b in ("multiplicar", "multiplicacion"):
+                return args[0] * args[1]
+            else:
+                raise ErrorSemantico(f"No se pudo resolver la función '{func_ref}' para ejecución.", linea=linea, columna=columna)
+        else:
+            raise ErrorSemantico(f"El objeto '{type(func_ref).__name__}' no es una función ejecutable.", linea=linea, columna=columna)
 
     def visitLlamadaFuncion(self, ctx: LenguajeMomoXDParser.LlamadaFuncionContext):
         func_nombre = ctx.funcionNombre().getText()
@@ -932,6 +1011,236 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
                 except KeyError as e:
                     raise ErrorSemantico(str(e), linea=ctx.start.line, columna=ctx.start.column)
             raise ErrorSemantico("'obtener_clave' requiere (MapaMomero, clave).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("columnas_papu", "columnas_tabla", "columnas"):
+            if len(argumentos) == 1 and isinstance(argumentos[0], TablaMomo):
+                return ListaMomera(argumentos[0].columnas)
+            raise ErrorSemantico("'columnas_papu' requiere 1 TablaMomo.", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("datos_matriz", "matriz_a_lista"):
+            if len(argumentos) == 1 and isinstance(argumentos[0], MatrizMomera):
+                return ListaMomera(argumentos[0].datos)
+            raise ErrorSemantico("'datos_matriz' requiere 1 MatrizMomera.", linea=ctx.start.line, columna=ctx.start.column)
+
+        # --- Paradigma Funcional ---
+        elif func_nombre_lower in ("mapear_momo", "mapear"):
+            if len(argumentos) == 2:
+                col = argumentos[0]
+                func = argumentos[1]
+                elems = col.datos if isinstance(col, (ListaMomera, VectorMomo)) else list(col)
+                res = [self._invocar_callable(func, [item], linea=ctx.start.line, columna=ctx.start.column) for item in elems]
+                return ListaMomera(res)
+            raise ErrorSemantico("'mapear_momo' requiere 2 argumentos: (coleccion, funcion).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("filtrar_momo", "filtrar"):
+            if len(argumentos) == 2:
+                col = argumentos[0]
+                func = argumentos[1]
+                elems = col.datos if isinstance(col, (ListaMomera, VectorMomo)) else list(col)
+                res = [item for item in elems if bool(self._invocar_callable(func, [item], linea=ctx.start.line, columna=ctx.start.column))]
+                return ListaMomera(res)
+            raise ErrorSemantico("'filtrar_momo' requiere 2 argumentos: (coleccion, funcion_condicion).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("reducir_momo", "reducir"):
+            if len(argumentos) == 3:
+                col = argumentos[0]
+                func = argumentos[1]
+                acum = argumentos[2]
+                elems = col.datos if isinstance(col, (ListaMomera, VectorMomo)) else list(col)
+                for item in elems:
+                    acum = self._invocar_callable(func, [acum, item], linea=ctx.start.line, columna=ctx.start.column)
+                return acum
+            raise ErrorSemantico("'reducir_momo' requiere 3 argumentos: (coleccion, funcion_acumuladora, valor_inicial).", linea=ctx.start.line, columna=ctx.start.column)
+
+        # --- Soporte de Datos No-CSV ---
+        elif func_nombre_lower in ("cargar_momo_json", "cargar_json"):
+            if len(argumentos) == 1:
+                return TablaMomo.desde_json(str(argumentos[0]))
+            raise ErrorSemantico("'cargar_momo_json' requiere 1 argumento: (ruta_archivo).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("crear_tabla_momo", "tabla_nueva"):
+            if len(argumentos) == 1 and isinstance(argumentos[0], (dict, MapaMomero)):
+                return TablaMomo.crear_en_memoria(argumentos[0], [])
+            elif len(argumentos) >= 2:
+                cols = argumentos[0].datos if isinstance(argumentos[0], (ListaMomera, VectorMomo)) else argumentos[0]
+                filas = argumentos[1].datos if isinstance(argumentos[1], (ListaMomera, VectorMomo)) else argumentos[1]
+                return TablaMomo.crear_en_memoria(cols, filas)
+            raise ErrorSemantico("'crear_tabla_momo' requiere (columnas, filas) o un mapa.", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("exportar_momo_json", "guardar_json"):
+            if len(argumentos) == 2 and isinstance(argumentos[0], TablaMomo):
+                argumentos[0].subir_al_grupo(str(argumentos[1]))
+                return True
+            raise ErrorSemantico("'exportar_momo_json' requiere (tabla, ruta_archivo).", linea=ctx.start.line, columna=ctx.start.column)
+
+        # --- Álgebra Matricial (Equivalente a NumPy) ---
+        elif func_nombre_lower in ("crear_matriz_momera", "crear_matriz", "matriz_momera"):
+            if len(argumentos) == 1:
+                datos = self._normalizar_datos_para_ml(argumentos[0])
+                return MatrizMomera(datos)
+            elif len(argumentos) == 2:
+                return MatrizMomera(filas=argumentos[0], columnas=argumentos[1])
+            raise ErrorSemantico("'crear_matriz_momera' requiere una lista bidimensional o (filas, columnas).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("matriz_ceros",):
+            if len(argumentos) == 2:
+                return MatrizMomera.ceros(int(argumentos[0]), int(argumentos[1]))
+            raise ErrorSemantico("'matriz_ceros' requiere (filas, columnas).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("matriz_unos",):
+            if len(argumentos) == 2:
+                return MatrizMomera.unos(int(argumentos[0]), int(argumentos[1]))
+            raise ErrorSemantico("'matriz_unos' requiere (filas, columnas).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("matriz_identidad",):
+            if len(argumentos) == 1:
+                return MatrizMomera.identidad(int(argumentos[0]))
+            raise ErrorSemantico("'matriz_identidad' requiere (dimension_n).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("matriz_aleatoria",):
+            if len(argumentos) == 2:
+                return MatrizMomera.aleatoria(int(argumentos[0]), int(argumentos[1]))
+            elif len(argumentos) == 4:
+                return MatrizMomera.aleatoria(int(argumentos[0]), int(argumentos[1]), float(argumentos[2]), float(argumentos[3]))
+            raise ErrorSemantico("'matriz_aleatoria' requiere (filas, columnas, [min, max]).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("multiplicar_matrices_pro", "multiplicar_matrices", "producto_matricial"):
+            if len(argumentos) == 2:
+                m1 = argumentos[0] if isinstance(argumentos[0], MatrizMomera) else MatrizMomera(self._normalizar_datos_para_ml(argumentos[0]))
+                m2 = argumentos[1] if isinstance(argumentos[1], MatrizMomera) else MatrizMomera(self._normalizar_datos_para_ml(argumentos[1]))
+                return m1.producto_punto(m2)
+            raise ErrorSemantico("'multiplicar_matrices_pro' requiere (matriz_a, matriz_b).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("transponer_matriz", "transpuesta"):
+            if len(argumentos) == 1:
+                m = argumentos[0] if isinstance(argumentos[0], MatrizMomera) else MatrizMomera(self._normalizar_datos_para_ml(argumentos[0]))
+                return m.transponer()
+            raise ErrorSemantico("'transponer_matriz' requiere 1 matriz.", linea=ctx.start.line, columna=ctx.start.column)
+
+        # --- Machine Learning: Regresión Lineal ---
+        elif func_nombre_lower in ("entrenar_regresion_momera", "regresion_lineal"):
+            if len(argumentos) >= 2:
+                X = self._normalizar_datos_para_ml(argumentos[0])
+                y = self._normalizar_datos_para_ml(argumentos[1])
+                modelo = RegresionLinealMomera()
+                modelo.entrenar(X, y)
+                return modelo
+            raise ErrorSemantico("'entrenar_regresion_momera' requiere (X, y).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("predecir_regresion_momera", "predecir_regresion"):
+            if len(argumentos) == 2 and isinstance(argumentos[0], RegresionLinealMomera):
+                x_val = self._normalizar_datos_para_ml(argumentos[1])
+                return argumentos[0].predecir(x_val)
+            raise ErrorSemantico("'predecir_regresion_momera' requiere (modelo, x).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("coeficientes_regresion",):
+            if len(argumentos) == 1 and isinstance(argumentos[0], RegresionLinealMomera):
+                return MapaMomero(argumentos[0].coeficientes())
+            raise ErrorSemantico("'coeficientes_regresion' requiere (modelo).", linea=ctx.start.line, columna=ctx.start.column)
+
+        # --- Machine Learning: Perceptrón Simple ---
+        elif func_nombre_lower in ("crear_neurona_momera", "crear_neurona"):
+            if len(argumentos) == 1:
+                return PerceptronMomero(int(argumentos[0]))
+            elif len(argumentos) >= 2:
+                return PerceptronMomero(int(argumentos[0]), str(argumentos[1]))
+            raise ErrorSemantico("'crear_neurona_momera' requiere (num_entradas, [activacion]).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("entrenar_neurona_momera", "entrenar_neurona"):
+            if len(argumentos) >= 3 and isinstance(argumentos[0], PerceptronMomero):
+                X = self._normalizar_datos_para_ml(argumentos[1])
+                y = self._normalizar_datos_para_ml(argumentos[2])
+                epocas = int(argumentos[3]) if len(argumentos) > 3 else 100
+                tasa = float(argumentos[4]) if len(argumentos) > 4 else 0.1
+                argumentos[0].entrenar(X, y, epocas=epocas, tasa_aprendizaje=tasa)
+                return argumentos[0]
+            raise ErrorSemantico("'entrenar_neurona_momera' requiere (neurona, X, y, [epocas, tasa]).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("predecir_neurona",):
+            if len(argumentos) == 2 and isinstance(argumentos[0], PerceptronMomero):
+                x_val = self._normalizar_datos_para_ml(argumentos[1])
+                return argumentos[0].predecir(x_val)
+            raise ErrorSemantico("'predecir_neurona' requiere (neurona, entrada).", linea=ctx.start.line, columna=ctx.start.column)
+
+        # --- Machine Learning: Red Neuronal Multicapa (Cerebro Momero) ---
+        elif func_nombre_lower in ("crear_cerebro_momero", "crear_red_momera", "crear_mlp"):
+            if len(argumentos) == 1:
+                capas = self._normalizar_datos_para_ml(argumentos[0])
+                return CerebroMomero(capas)
+            raise ErrorSemantico("'crear_cerebro_momero' requiere una lista de dimensiones por capa (ej. [2, 4, 1]).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("entrenar_cerebro_momero", "entrenar_red_momera"):
+            if len(argumentos) >= 3 and isinstance(argumentos[0], CerebroMomero):
+                X = self._normalizar_datos_para_ml(argumentos[1])
+                y = self._normalizar_datos_para_ml(argumentos[2])
+                epocas = int(argumentos[3]) if len(argumentos) > 3 else 300
+                tasa = float(argumentos[4]) if len(argumentos) > 4 else 0.1
+                argumentos[0].entrenar(X, y, epocas=epocas, tasa_aprendizaje=tasa)
+                return argumentos[0]
+            raise ErrorSemantico("'entrenar_cerebro_momero' requiere (cerebro, X, y, [epocas, tasa]).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("predecir_con_la_grasa", "predecir_cerebro", "predecir_red"):
+            if len(argumentos) == 2 and isinstance(argumentos[0], CerebroMomero):
+                x_val = self._normalizar_datos_para_ml(argumentos[1])
+                return argumentos[0].predecir(x_val)
+            raise ErrorSemantico("'predecir_con_la_grasa' requiere (cerebro, entrada).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("obtener_perdida_cerebro", "perdida_cerebro"):
+            if len(argumentos) == 1 and isinstance(argumentos[0], CerebroMomero):
+                return ListaMomera(argumentos[0].obtener_historial_perdida())
+            raise ErrorSemantico("'obtener_perdida_cerebro' requiere (cerebro).", linea=ctx.start.line, columna=ctx.start.column)
+
+        # --- Machine Learning: Árbol de Decisión ---
+        elif func_nombre_lower in ("crear_arbol_momero", "crear_arbol"):
+            max_prof = int(argumentos[0]) if len(argumentos) > 0 else 4
+            return ArbolDecisionMomero(max_profundidad=max_prof)
+
+        elif func_nombre_lower in ("entrenar_arbol_momero", "entrenar_arbol"):
+            if len(argumentos) >= 3 and isinstance(argumentos[0], ArbolDecisionMomero):
+                X = self._normalizar_datos_para_ml(argumentos[1])
+                y = self._normalizar_datos_para_ml(argumentos[2])
+                argumentos[0].entrenar(X, y)
+                return argumentos[0]
+            raise ErrorSemantico("'entrenar_arbol_momero' requiere (arbol, X, y).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("predecir_arbol_momero", "predecir_arbol"):
+            if len(argumentos) == 2 and isinstance(argumentos[0], ArbolDecisionMomero):
+                x_val = self._normalizar_datos_para_ml(argumentos[1])
+                return argumentos[0].predecir(x_val)
+            raise ErrorSemantico("'predecir_arbol_momero' requiere (arbol, entrada).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("mostrar_arbol_momero", "mostrar_arbol"):
+            if len(argumentos) >= 1 and isinstance(argumentos[0], ArbolDecisionMomero):
+                nombres = self._normalizar_datos_para_ml(argumentos[1]) if len(argumentos) > 1 else None
+                return argumentos[0].mostrar_arbol(nombres_columnas=nombres)
+            raise ErrorSemantico("'mostrar_arbol_momero' requiere (arbol, [nombres_columnas]).", linea=ctx.start.line, columna=ctx.start.column)
+
+        # --- Machine Learning: K-Means Clustering ---
+        elif func_nombre_lower in ("agrupar_kmeans_momero", "kmeans_momero", "agrupar_kmeans"):
+            if len(argumentos) >= 2:
+                X = self._normalizar_datos_para_ml(argumentos[0])
+                k = int(argumentos[1])
+                max_iter = int(argumentos[2]) if len(argumentos) > 2 else 100
+                modelo = KMeansMomero(k=k, max_iter=max_iter)
+                modelo.ajustar(X)
+                return modelo
+            raise ErrorSemantico("'agrupar_kmeans_momero' requiere (datos, k, [max_iter]).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("obtener_centroides_momeros", "centroides_kmeans"):
+            if len(argumentos) == 1 and isinstance(argumentos[0], KMeansMomero):
+                return ListaMomera(argumentos[0].centroides)
+            raise ErrorSemantico("'obtener_centroides_momeros' requiere (modelo_kmeans).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("obtener_etiquetas_clusters", "etiquetas_kmeans"):
+            if len(argumentos) == 1 and isinstance(argumentos[0], KMeansMomero):
+                return ListaMomera(argumentos[0].etiquetas)
+            raise ErrorSemantico("'obtener_etiquetas_clusters' requiere (modelo_kmeans).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("predecir_cluster_momero", "predecir_cluster"):
+            if len(argumentos) == 2 and isinstance(argumentos[0], KMeansMomero):
+                x_val = self._normalizar_datos_para_ml(argumentos[1])
+                return argumentos[0].predecir(x_val)
+            raise ErrorSemantico("'predecir_cluster_momero' requiere (modelo_kmeans, entrada).", linea=ctx.start.line, columna=ctx.start.column)
 
         raise ErrorSemantico(f"Función desconocida o no definida: '{func_nombre}'", linea=ctx.start.line, columna=ctx.start.column)
 

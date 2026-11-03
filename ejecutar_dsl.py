@@ -18,6 +18,7 @@ if hasattr(sys.stderr, "reconfigure"):
 
 from src.validador_momo_xd import validar_archivo_momo
 from src.semantica import VisitorEjecutor, ErrorSemantico
+from src.core.graficas_momeras import mostrar_galeria_graficas
 
 
 def principal():
@@ -74,6 +75,12 @@ def principal():
 
     try:
         visitor.visit(resultado["arbol"])
+
+        # Si el programa generó gráficas, desplegar el visor interactivo nativo
+        if hasattr(visitor, "graficas_generadas") and visitor.graficas_generadas:
+            if "--sin-visor" not in sys.argv and not os.environ.get("MOMO_HEADLESS"):
+                mostrar_galeria_graficas(visitor.graficas_generadas)
+
         sys.exit(0)
 
     except ErrorSemantico as e:

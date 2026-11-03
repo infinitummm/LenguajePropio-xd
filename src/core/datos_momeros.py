@@ -9,6 +9,7 @@ para Series, Tablas bidimensionales (TablaMomo), filtrado, ordenamiento,
 creación de columnas, agrupamientos (GroupBy) y lectura/escritura de CSV.
 """
 
+import json
 import os
 from src.core.matematica_momera import VectorMomo
 
@@ -218,10 +219,75 @@ class TablaMomo:
     # -------------------------------------------------------------------------
 
     @classmethod
+    def desde_json(cls, ruta_o_datos):
+        """Carga datos desde un archivo JSON o una estructura nativa (lista de dicts o dict de listas)."""
+        if isinstance(ruta_o_datos, str):
+            if os.path.exists(ruta_o_datos):
+                with open(ruta_o_datos, 'r', encoding='utf-8') as f:
+                    datos = json.load(f)
+            else:
+                datos = json.loads(ruta_o_datos)
+        else:
+            datos = ruta_o_datos
+
+        if isinstance(datos, list):
+            if not datos:
+                return cls({})
+            encabezados = []
+            for d in datos:
+                if isinstance(d, dict):
+                    for k in d.keys():
+                        if k not in encabezados:
+                            encabezados.append(k)
+            columnas_datos = {h: [] for h in encabezados}
+            for d in datos:
+                if isinstance(d, dict):
+                    for h in encabezados:
+                        columnas_datos[h].append(d.get(h, None))
+                elif isinstance(d, (list, tuple)):
+                    for idx, val in enumerate(d):
+                        if idx < len(encabezados):
+                            columnas_datos[encabezados[idx]].append(val)
+            return cls(columnas_datos)
+        elif isinstance(datos, dict):
+            columnas_datos = {}
+            for k, v in datos.items():
+                if isinstance(v, (list, tuple)):
+                    columnas_datos[str(k)] = list(v)
+                else:
+                    columnas_datos[str(k)] = [v]
+            return cls(columnas_datos)
+        else:
+            raise TypeError(f"Formato JSON no soportado para TablaMomo: {type(datos).__name__} xd")
+
+    @classmethod
+    def crear_en_memoria(cls, columnas, filas_o_datos):
+        """Crea una TablaMomo en memoria a partir de listas de columnas y filas o mapas."""
+        if isinstance(columnas, dict):
+            return cls.desde_json(columnas)
+        cols = list(columnas) if isinstance(columnas, (list, tuple)) else [str(columnas)]
+        cols = [str(c) for c in cols]
+        columnas_datos = {c: [] for c in cols}
+        if isinstance(filas_o_datos, (list, tuple)):
+            for fila in filas_o_datos:
+                if isinstance(fila, (list, tuple)):
+                    for i, c in enumerate(cols):
+                        columnas_datos[c].append(fila[i] if i < len(fila) else None)
+                elif isinstance(fila, dict):
+                    for c in cols:
+                        columnas_datos[c].append(fila.get(c, None))
+                else:
+                    columnas_datos[cols[0]].append(fila)
+        return cls(columnas_datos)
+
+    @classmethod
     def pasa_el_pack(cls, ruta_archivo, separador=","):
-        """Carga un archivo CSV utilizando el parser de autómata finito propio."""
+        """Carga un archivo CSV o JSON utilizando parsers propios en Python puro."""
         if not os.path.exists(ruta_archivo):
-            raise FileNotFoundError(f"No se encontro el archivo CSV: '{ruta_archivo}' xd")
+            raise FileNotFoundError(f"No se encontro el archivo de datos: '{ruta_archivo}' xd")
+
+        if ruta_archivo.lower().endswith(".json"):
+            return cls.desde_json(ruta_archivo)
 
         with open(ruta_archivo, 'r', encoding='utf-8', errors='replace') as f:
             contenido = f.read()
@@ -244,10 +310,19 @@ class TablaMomo:
         return cls(columnas_datos)
 
     def subir_al_grupo(self, ruta_archivo, separador=","):
-        """Exporta la tabla a un archivo CSV formateando comillas según sea necesario."""
+        """Exporta la tabla a un archivo CSV o JSON según la extensión."""
         directorio = os.path.dirname(ruta_archivo)
         if directorio and not os.path.exists(directorio):
             os.makedirs(directorio, exist_ok=True)
+
+        if ruta_archivo.lower().endswith(".json"):
+            registros = []
+            for i in range(self._num_filas):
+                reg = {col: self._columnas[col][i] for col in self.columnas}
+                registros.append(reg)
+            with open(ruta_archivo, 'w', encoding='utf-8') as f:
+                json.dump(registros, f, indent=2, ensure_ascii=False)
+            return
 
         with open(ruta_archivo, 'w', encoding='utf-8') as f:
             # Escribir encabezados
