@@ -4,9 +4,9 @@ Librería de Manipulación de Datos Tabulares - Motor Tabular MomoLang XD
 Asignatura: Lenguajes de Programación y Transducción (2026-2)
 Universidad Sergio Arboleda
 
-Implementación 100% desde cero en Python puro (sin Pandas ni NumPy)
-para Series, Tablas bidimensionales (TablaMomo), filtrado, ordenamiento,
-creación de columnas, agrupamientos (GroupBy) y lectura/escritura de CSV.
+Módulo de manipulación de datos tabulares (TablaMomo y SerieMomo)
+para filtrado, ordenamiento, creación de columnas, agrupamientos (GroupBy)
+y lectura/escritura de texto delimitado, CSV y JSON.
 """
 
 import json
@@ -166,7 +166,7 @@ class SerieMomo:
 
 class TablaMomo:
     """
-    Estructura tabular bidimensional en Python puro (DataFrame propio)
+    Estructura tabular bidimensional (TablaMomo)
     con operaciones nativas para MomoLang XD.
     """
 

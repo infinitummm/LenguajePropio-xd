@@ -4,11 +4,10 @@ Librería de Visualización Propia - graficas_momeras
 Asignatura: Lenguajes de Programación y Transducción (2026-2)
 Universidad Sergio Arboleda
 
-Implementación de visualización 100% nativa en Python puro:
-- Cero librerías externas (sin Matplotlib, sin Pillow, sin Pandas, sin SVG).
-- Rasterizador 2D propio (algoritmo de Bresenham, polígonos, círculos y rectángulos).
-- Motor de fuentes bitmap matricial 5x7 en píxeles puros.
-- Codificador de imágenes PNG estándar mediante compresión DEFLATE (módulo zlib).
+Módulo de visualización y generación de imágenes PNG para MomoLang XD:
+- Rasterizador 2D (algoritmo de Bresenham, polígonos, círculos y rectángulos).
+- Motor de fuentes bitmap matricial 5x7.
+- Codificador de imágenes PNG estándar mediante compresión DEFLATE (zlib).
 - Generación de gráficos: Barras, Líneas, Dispersión, Histograma y Cajas.
 """
 

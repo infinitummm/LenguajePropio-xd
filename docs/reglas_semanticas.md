@@ -14,7 +14,7 @@ La fase semántica de **MomoLang XD** valida el significado, la coherencia de ti
 
 La arquitectura se compone de:
 1. **`TablaSimbolos` (`src/semantica/tabla_simbolos.py`):** Estructura jerárquica con soporte de ámbitos (global y locales) para registrar variables, funciones de usuario, tipos, valores en tiempo de ejecución y metadatos (como nombres de columnas en tablas).
-2. **`VisitorEjecutor` (`src/semantica/visitor_ejecutor.py`):** Patrón Visitor que recorre el Árbol de Análisis Sintáctico (Parse Tree), validando reglas semánticas y ejecutando directamente el programa: asignaciones, condicionales, ciclos, funciones y operaciones tabulares con Python Puro.
+2. **`VisitorEjecutor` (`src/semantica/visitor_ejecutor.py`):** Patrón Visitor que recorre el Árbol de Análisis Sintáctico (Parse Tree), validando reglas semánticas y ejecutando el programa: asignaciones, condicionales, ciclos, funciones y operaciones tabulares.
 3. **Manejo Diagnóstico de Excepciones (`ErrorSemantico`):** Captura inconsistencias semánticas e informa al usuario con número de línea, columna y sugerencia correctiva.
 
 ---

@@ -4,10 +4,10 @@ Librería Matemática y Estadística Propia - Motor Numérico MomoLang XD
 Asignatura: Lenguajes de Programación y Transducción (2026-2)
 Universidad Sergio Arboleda
 
-Implementación 100% desde cero en Python puro (sin NumPy, SciPy ni Pandas).
+Módulo matemático y numérico de MomoLang XD.
 Proporciona estructuras vectoriales unidimensionales, operaciones aritméticas
 vectorizadas elemento a elemento, máscaras relacionales, generador pseudoaleatorio
-nativo y cálculo de estadísticas descriptivas.
+y cálculo de estadísticas descriptivas.
 """
 
 import random

@@ -4,8 +4,7 @@ Librería de Estructuras de Datos Propias - estructuras_momeras
 Asignatura: Lenguajes de Programación y Transducción (2026-2)
 Universidad Sergio Arboleda
 
-Implementación 100% nativa en Python puro de estructuras de datos clásicas
-para el lenguaje MomoLang XD:
+Módulo de estructuras de datos para el lenguaje MomoLang XD:
 - PilaMomera (LIFO: apilar, desapilar, tope, tamano).
 - ColaMomera (FIFO: encolar, desencolar, frente, tamano).
 - ListaMomera (Arreglo dinámico con indexación, inserción y recorrido).

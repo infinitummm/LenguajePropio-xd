@@ -92,13 +92,13 @@ LenguajePropio-xd/
 │   ├── manual_usuario.md # Manual de usuario y catálogo de instrucciones.
 │   └── reglas_semanticas.md # Especificación formal de tipos y símbolos.
 ├── src/                  # Motores de análisis y ejecución.
-│   ├── core/             # Librerías PROPIAS en Python Puro (cero Pandas/NumPy/Matplotlib/Scikit-learn).
-│   │   ├── datos_momeros.py       # TablaMomo, SerieMomo, Parser CSV y JSON nativo.
-│   │   ├── matematica_momera.py   # VectorMomo, estadística, números aleatorios y álgebra propia.
-│   │   ├── matrices_momeras.py    # MatrizMomera (NumPy propio): producto matricial, transpuesta.
-│   │   ├── ia_momera.py           # Machine Learning: Regresión OLS, Perceptrón, Red MLP, Árboles, K-Means.
+│   ├── core/             # Módulos de soporte para datos, matemáticas y visualización.
+│   │   ├── datos_momeros.py       # TablaMomo, SerieMomo, procesamiento de texto estructurado, CSV y JSON.
+│   │   ├── matematica_momera.py   # VectorMomo, operaciones estadísticas y numéricas.
+│   │   ├── matrices_momeras.py    # MatrizMomera: operaciones matriciales, Gauss-Jordan, inversas y determinantes.
+│   │   ├── ia_momera.py           # Modelos: Regresión lineal por gradiente, Perceptrón, MLP, Árboles y K-Means.
 │   │   ├── estructuras_momeras.py # PilaMomera, ColaMomera, ListaMomera, MapaMomero.
-│   │   └── graficas_momeras.py    # Motor de renderizado PNG propio en Python puro.
+│   │   └── graficas_momeras.py    # Generador de gráficos en formato PNG.
 │   ├── semantica/        # Analizador semántico y ejecutor.
 │   │   ├── tabla_simbolos.py     # Manejo de símbolos, ámbitos y tipos.
 │   │   └── visitor_ejecutor.py   # Visitor ANTLR4 que ejecuta el DSL.
@@ -178,7 +178,7 @@ MomoLang XD incluye soporte nativo para colecciones literales y estructuras clá
 | `longitud_papu(c) xd` | Retorna el tamaño de cualquier colección. | `tam = longitud_papu(cola) xd` |
 
 ### Gráficos
-MomoLang XD cuenta con un motor propio de renderizado rasterizado en Python estándar (`graficas_momeras.py`), generando imágenes **PNG** reales sin utilizar matplotlib, Pillow ni SVG:
+MomoLang XD cuenta con un módulo de generación de gráficos (`graficas_momeras.py`) que produce imágenes en formato **PNG**:
 * `graficar_momos_en_barras`
 * `graficar_momos_en_lineas`
 * `graficar_momos_en_histograma`
@@ -196,8 +196,8 @@ MomoLang XD incorpora soporte para funciones de primera clase y funciones de ord
 | `filtrar_momo(col, fn)` | Filtra los elementos que cumplan una condición. | `mayores = filtrar_momo(nums, es_mayor) xd` |
 | `reducir_momo(col, fn, acum)` | Acumula los elementos de izquierda a derecha. | `total = reducir_momo(nums, sumar, 0) xd` |
 
-### Álgebra Matricial (Equivalente a NumPy)
-Estructura bidimensional `MatrizMomera` para cálculo matricial rápido en Python puro:
+### Álgebra Matricial
+Estructura bidimensional `MatrizMomera` para cálculo matricial y resolución de sistemas lineales:
 
 | Instrucción | ¿Qué hace? | Ejemplo |
 | :--- | :--- | :--- |
@@ -214,8 +214,8 @@ Estructura bidimensional `MatrizMomera` para cálculo matricial rápido en Pytho
 | `resolver_sistema_lineal(A, b)` | Resuelve el sistema $Ax = b$ por Gauss-Jordan. | `x = resolver_sistema_lineal(A, b) xd` |
 | `datos_matriz(A)` | Extrae los datos nativos de la matriz como lista. | `vals = datos_matriz(A) xd` |
 
-### Inteligencia Artificial y Machine Learning
-Algoritmos canónicos de aprendizaje automático implementados 100% desde cero en Python estándar (sin Scikit-learn ni TensorFlow):
+### Inteligencia Artificial y Modelos de Aprendizaje
+Modelos canónicos de análisis y predicción integrados en el lenguaje:
 
 | Módulo / Modelo | Instrucciones | Descripción y Ejemplo |
 | :--- | :--- | :--- |

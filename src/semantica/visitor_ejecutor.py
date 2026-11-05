@@ -7,7 +7,7 @@ Universidad Sergio Arboleda
 Recorre el Árbol de Análisis Sintáctico (Parse Tree) de ANTLR4,
 evalúa semánticamente las sentencias, gestiona ámbitos en la Tabla de Símbolos,
 ejecuta funciones de usuario, bucles (while/for), condicionales y operaciones
-vectoriales y tabulares propias (cero dependencias externas).
+vectoriales y tabulares.
 """
 
 import os
@@ -1079,7 +1079,7 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
                 return True
             raise ErrorSemantico("'exportar_momo_json' requiere (tabla, ruta_archivo).", linea=ctx.start.line, columna=ctx.start.column)
 
-        # --- Álgebra Matricial (Equivalente a NumPy) ---
+        # --- Álgebra Matricial ---
         elif func_nombre_lower in ("crear_matriz_momera", "crear_matriz", "matriz_momera"):
             if len(argumentos) == 1:
                 datos = self._normalizar_datos_para_ml(argumentos[0])
