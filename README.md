@@ -122,11 +122,12 @@ Aquí tienes las "palabras mágicas" de MomoLang XD, divididas por categorías:
 | Instrucción | ¿Qué hace? | Ejemplo |
 | :--- | :--- | :--- |
 | `when haces ... xd` | Imprime un mensaje o resultado en la consola. | `when haces "Hola mundo" xd` |
-| `id = pasa_el_pack "ruta" xd` | Carga un archivo CSV o JSON automáticamente en una variable. | `ventas = pasa_el_pack "datos/ventas.csv" xd` |
-| `... separador ";"` | Úsalo si tu CSV usa punto y coma en vez de comas. | `datos = pasa_el_pack "a.csv" separador ";" xd` |
+| `id = pasa_el_pack "ruta" xd` | Carga un archivo CSV, TXT o JSON automáticamente en una variable. | `ventas = pasa_el_pack "datos/ventas.csv" xd` |
+| `... separador ";"` | Úsalo si tu archivo usa otro separador en vez de comas. | `datos = pasa_el_pack "a.csv" separador ";" xd` |
+| `id = cargar_momo_txt("ruta.txt") xd` | Carga un archivo TXT delimitado en una TablaMomo. | `clientes = cargar_momo_txt("datos/clientes.txt") xd` |
 | `id = cargar_momo_json("ruta.json") xd` | Carga un archivo JSON estructurado en una TablaMomo. | `usuarios = cargar_momo_json("datos/usuarios.json") xd` |
 | `crear_tabla_momo(columnas, filas) xd` | Crea una tabla de datos directamente en memoria. | `t = crear_tabla_momo(["x", "y"], [[1, 2], [3, 4]]) xd` |
-| `subir_al_grupo id en "ruta" xd` | Guarda los datos procesados en un nuevo archivo CSV o JSON. | `subir_al_grupo resumen en "salida.csv" xd` |
+| `subir_al_grupo id en "ruta" xd` | Guarda los datos procesados en un archivo CSV, TXT o JSON. | `subir_al_grupo resumen en "salida.csv" xd` |
 
 ### Operaciones en la Tubería (`|:v>`)
 Estas operaciones se encadenan para transformar los datos paso a paso.
@@ -207,6 +208,10 @@ Estructura bidimensional `MatrizMomera` para cálculo matricial rápido en Pytho
 | `matriz_aleatoria(f, c)` | Genera matriz con valores uniformes aleatorios. | `R = matriz_aleatoria(2, 2) xd` |
 | `multiplicar_matrices_pro(A, B)` | Multiplicación de matrices / Producto punto $A \times B$. | `C = multiplicar_matrices_pro(A, B) xd` |
 | `transponer_matriz(A)` | Obtiene la transpuesta $A^T$. | `At = transponer_matriz(A) xd` |
+| `determinante_matriz(A)` | Calcula el determinante $\det(A)$ por eliminación gaussiana. | `det = determinante_matriz(A) xd` |
+| `inversa_matriz(A)` | Calcula la matriz inversa $A^{-1}$ mediante Gauss-Jordan. | `inv = inversa_matriz(A) xd` |
+| `gauss_jordan_matriz(A)` | Escalonamiento reducido por filas (RREF). | `esc = gauss_jordan_matriz(A) xd` |
+| `resolver_sistema_lineal(A, b)` | Resuelve el sistema $Ax = b$ por Gauss-Jordan. | `x = resolver_sistema_lineal(A, b) xd` |
 | `datos_matriz(A)` | Extrae los datos nativos de la matriz como lista. | `vals = datos_matriz(A) xd` |
 
 ### Inteligencia Artificial y Machine Learning
@@ -214,7 +219,7 @@ Algoritmos canónicos de aprendizaje automático implementados 100% desde cero e
 
 | Módulo / Modelo | Instrucciones | Descripción y Ejemplo |
 | :--- | :--- | :--- |
-| **Regresión Lineal (OLS)** | `entrenar_regresion_momera(X, y)`<br>`predecir_regresion_momera(m, x)`<br>`coeficientes_regresion(m)` | Ajuste analítico de recta por Mínimos Cuadrados Ordinarios ($y = mx + b$).<br>`reg = entrenar_regresion_momera(x, y) xd`<br>`nota = predecir_regresion_momera(reg, 4.5) xd` |
+| **Regresión Lineal (OLS y Gradiente)** | `entrenar_regresion_gradiente(X, y, ep, lr)`<br>`entrenar_regresion_momera(X, y)`<br>`predecir_regresion_momera(m, x)`<br>`coeficientes_regresion(m)` | Ajuste de recta $y = mx + b$ por Descenso de Gradiente numérico o Mínimos Cuadrados.<br>`reg = entrenar_regresion_gradiente(x, y, 500, 0.03) xd`<br>`nota = predecir_regresion_momera(reg, 4.5) xd` |
 | **Perceptrón Simple** | `crear_neurona_momera(entradas, [act])`<br>`entrenar_neurona_momera(n, X, y, ep, tasa)`<br>`predecir_neurona(n, x)` | Neurona artificial de Rosenblatt con función sigmoide para clasificación binaria lineal.<br>`n = crear_neurona_momera(2) xd`<br>`entrenar_neurona_momera(n, X, y, 100, 0.1) xd` |
 | **Red Neuronal MLP (Cerebro)** | `crear_cerebro_momero([capas])`<br>`entrenar_cerebro_momero(c, X, y, ep, tasa)`<br>`predecir_con_la_grasa(c, x)`<br>`obtener_perdida_cerebro(c)` | Perceptrón multicapa con Backpropagation y gradiente descendente para clasificación no lineal.<br>`c = crear_cerebro_momero([2, 4, 1]) xd`<br>`entrenar_cerebro_momero(c, X, y, 300, 0.1) xd` |
 | **Árbol de Decisión CART** | `crear_arbol_momero([profundidad])`<br>`entrenar_arbol_momero(a, X, y)`<br>`predecir_arbol_momero(a, x)`<br>`mostrar_arbol_momero(a)` | Árbol binario inductivo basado en reducción de Impureza de Gini.<br>`arbol = crear_arbol_momero(3) xd`<br>`clase = predecir_arbol_momero(arbol, [20, 5]) xd` |

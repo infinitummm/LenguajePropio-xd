@@ -1,42 +1,15 @@
-# =============================================================================
-# PROGRAMA INTEGRAL: MACHINE LEARNING, MATRICES Y PARADIGMA FUNCIONAL EN MOMOLANG XD
-# =============================================================================
-# Asignatura: Lenguajes de Programacion y Transduccion (2026-2)
-# Universidad Sergio Arboleda
-#
-# Demostracion de:
-# 1. Carga de datos no-CSV (JSON nativo y memoria).
-# 2. Paradigma Funcional con funciones de orden superior (mapear, filtrar, reducir).
-# 3. Algebra Matricial nativa (producto matricial y transpuesta tipo NumPy).
-# 4. Machine Learning sin librerias:
-#    - Regresion Lineal OLS (Prediccion continua).
-#    - Perceptron simple de Rosenblatt (Clasificacion binaria).
-#    - Red Neuronal Artificial Multicapa / MLP con Backpropagation.
-#    - Arbol de Decision CART con impureza de Gini.
-#    - Agrupamiento K-Means con centroides euclidianos.
-# =============================================================================
+when haces "=== EJECUCION DE ALGEBRA, FUNCIONAL Y MACHINE LEARNING ===" xd
 
-when haces "=== ARRANCANDO DEMOSTRACION DE MACHINE LEARNING Y FUNCIONAL XD ===" xd
-
-# -----------------------------------------------------------------------------
-# SECCION 1: Carga de Datos No-CSV (JSON y Memoria)
-# -----------------------------------------------------------------------------
-when haces ">> 1. Cargando datos desde archivo JSON nativo..." xd
 usuarios = pasa_el_pack "datos/usuarios_red.json" xd
-cols_json = columnas_papu(usuarios) xd
-when haces "Columnas detectadas en el JSON: " + cols_json xd
-when haces "Cantidad de registros cargados: " + longitud_papu(usuarios) xd
-
-# -----------------------------------------------------------------------------
-# SECCION 2: Paradigma Funcional (Mapear, Filtrar, Reducir)
-# -----------------------------------------------------------------------------
-when haces ">> 2. Ejecutando operaciones del Paradigma Funcional..." xd
+clientes_txt = cargar_momo_txt("datos/kaggle_ecommerce_clientes.txt") xd
+when haces "Columnas JSON: " + columnas_papu(usuarios) xd
+when haces "Filas TXT Kaggle: " + longitud_papu(clientes_txt) xd
 
 momo_funcion duplicar_valor(n)
     suelta_el_momo n * 2 xd
 fin_de_la_funcion xd
 
-momo_funcion es_mayor_de_veinte(n)
+momo_funcion mayor_a_veinte(n)
     si_el_papu n > 20 entonces
         suelta_el_momo 1 xd
     sino_callese_senora
@@ -44,117 +17,58 @@ momo_funcion es_mayor_de_veinte(n)
     fin_del_momo xd
 fin_de_la_funcion xd
 
-momo_funcion sumar_acumulado(acum, item)
-    suelta_el_momo acum + item xd
+momo_funcion acumular_suma(acum, x)
+    suelta_el_momo acum + x xd
 fin_de_la_funcion xd
 
-numeros_base = [10, 15, 22, 30, 45] xd
-numeros_duplicados = mapear_momo(numeros_base, duplicar_valor) xd
-when haces "Lista duplicada con mapear_momo: " + numeros_duplicados xd
+base = [10, 15, 22, 30, 45] xd
+when haces "Mapear (x2): " + mapear_momo(base, duplicar_valor) xd
+when haces "Filtrar (>20): " + filtrar_momo(base, mayor_a_veinte) xd
+when haces "Reducir (suma): " + reducir_momo(base, acumular_suma, 0) xd
 
-mayores = filtrar_momo(numeros_base, es_mayor_de_veinte) xd
-when haces "Lista filtrada (>20) con filtrar_momo: " + mayores xd
-
-suma_total = reducir_momo(numeros_base, sumar_acumulado, 0) xd
-when haces "Suma total acumulada con reducir_momo: " + suma_total xd
-
-# -----------------------------------------------------------------------------
-# SECCION 3: Algebra Matricial Propia (Equivalente a NumPy)
-# -----------------------------------------------------------------------------
-when haces ">> 3. Operaciones de Algebra Matricial (MatrizMomera)..." xd
-
-matriz_a = crear_matriz_momera([[1, 2], [3, 4]]) xd
+matriz_a = crear_matriz_momera([[4, 7], [2, 6]]) xd
 matriz_b = crear_matriz_momera([[2, 0], [1, 2]]) xd
-matriz_producto = multiplicar_matrices_pro(matriz_a, matriz_b) xd
-datos_prod = datos_matriz(matriz_producto) xd
-when haces "Producto matricial A @ B: " + datos_prod xd
+when haces "Producto A @ B: " + datos_matriz(multiplicar_matrices_pro(matriz_a, matriz_b)) xd
+when haces "Transpuesta A^T: " + datos_matriz(transponer_matriz(matriz_a)) xd
+when haces "Determinante de A: " + determinante_matriz(matriz_a) xd
+when haces "Inversa de A (A^-1): " + datos_matriz(inversa_matriz(matriz_a)) xd
 
-matriz_t = transponer_matriz(matriz_a) xd
-datos_t = datos_matriz(matriz_t) xd
-when haces "Transpuesta de A (A^T): " + datos_t xd
+sistema_a = crear_matriz_momera([[2, 1, 1], [1, 3, 2], [1, 1, 4]]) xd
+vector_b = [7, 13, 15] xd
+solucion_gj = resolver_sistema_lineal(sistema_a, vector_b) xd
+when haces "Solucion Gauss-Jordan (Ax = b): " + solucion_gj xd
 
-# -----------------------------------------------------------------------------
-# SECCION 4: Machine Learning - Regresion Lineal (Prediccion Continua OLS)
-# -----------------------------------------------------------------------------
-when haces ">> 4. Entrenando Regresion Lineal Momera..." xd
-
-horas_estudio = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0] xd
+horas = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0] xd
 notas = [2.2, 2.8, 3.5, 4.0, 4.6, 5.0] xd
+reg_gd = entrenar_regresion_gradiente(horas, notas, 600, 0.03) xd
+when haces "Regresion Gradiente (coefs): " + coeficientes_regresion(reg_gd) xd
+when haces "Prediccion para 4.5h: " + predecir_regresion_momera(reg_gd, 4.5) xd
 
-modelo_regresion = entrenar_regresion_momera(horas_estudio, notas) xd
-coefs = coeficientes_regresion(modelo_regresion) xd
-when haces "Coeficientes del modelo: " + coefs xd
-
-pred_nota = predecir_regresion_momera(modelo_regresion, 4.5) xd
-when haces "Prediccion de nota para 4.5 horas de estudio: " + pred_nota xd
-
-# -----------------------------------------------------------------------------
-# SECCION 5: Machine Learning - Perceptron Simple (Clasificacion Binaria)
-# -----------------------------------------------------------------------------
-when haces ">> 5. Entrenando Perceptron Simple (Compuerta Logica OR)..." xd
-
-entradas_or = [[0, 0], [0, 1], [1, 0], [1, 1]] xd
-salidas_or = [0, 1, 1, 1] xd
-
+x_or = [[0, 0], [0, 1], [1, 0], [1, 1]] xd
+y_or = [0, 1, 1, 1] xd
 neurona = crear_neurona_momera(2, "sigmoide") xd
-entrenar_neurona_momera(neurona, entradas_or, salidas_or, 200, 0.2) xd
+entrenar_neurona_momera(neurona, x_or, y_or, 300, 0.2) xd
+when haces "Perceptron OR([0, 0]): " + predecir_neurona(neurona, [0, 0]) xd
+when haces "Perceptron OR([1, 0]): " + predecir_neurona(neurona, [1, 0]) xd
 
-pred_or_00 = predecir_neurona(neurona, [0, 0]) xd
-pred_or_10 = predecir_neurona(neurona, [1, 0]) xd
-when haces "Perceptron OR([0, 0]) -> " + pred_or_00 xd
-when haces "Perceptron OR([1, 0]) -> " + pred_or_10 xd
-
-# -----------------------------------------------------------------------------
-# SECCION 6: Machine Learning - Red Neuronal Multicapa (Cerebro Momero MLP)
-# -----------------------------------------------------------------------------
-when haces ">> 6. Entrenando Red Neuronal MLP (Compuerta No-Lineal XOR)..." xd
-
-entradas_xor = [[0, 0], [0, 1], [1, 0], [1, 1]] xd
-salidas_xor = [0, 1, 1, 0] xd
-
+x_xor = [[0, 0], [0, 1], [1, 0], [1, 1]] xd
+y_xor = [0, 1, 1, 0] xd
 cerebro = crear_cerebro_momero([2, 4, 1]) xd
-entrenar_cerebro_momero(cerebro, entradas_xor, salidas_xor, 400, 0.3) xd
+entrenar_cerebro_momero(cerebro, x_xor, y_xor, 500, 0.3) xd
+when haces "MLP XOR([0, 1]): " + predecir_con_la_grasa(cerebro, [0, 1]) xd
+when haces "MLP XOR([1, 1]): " + predecir_con_la_grasa(cerebro, [1, 1]) xd
 
-pred_xor_01 = predecir_con_la_grasa(cerebro, [0, 1]) xd
-pred_xor_11 = predecir_con_la_grasa(cerebro, [1, 1]) xd
-when haces "Cerebro XOR([0, 1]) -> " + pred_xor_01 xd
-when haces "Cerebro XOR([1, 1]) -> " + pred_xor_11 xd
-
-# -----------------------------------------------------------------------------
-# SECCION 7: Machine Learning - Arbol de Decision (Clasificacion CART / Gini)
-# -----------------------------------------------------------------------------
-when haces ">> 7. Entrenando Arbol de Decision Momero..." xd
-
-x_arbol = [[18, 7.0], [21, 6.5], [25, 8.0], [45, 1.5], [52, 2.0], [60, 1.0]] xd
-y_arbol = ["Grasoso", "Grasoso", "Grasoso", "Normie", "Normie", "Normie"] xd
-
+x_clientes = [[18, 7.0], [21, 6.5], [25, 8.0], [45, 1.5], [52, 2.0], [60, 1.0]] xd
+y_clientes = ["Recurrente", "Recurrente", "Recurrente", "Ocasional", "Ocasional", "Ocasional"] xd
 arbol = crear_arbol_momero(3) xd
-entrenar_arbol_momero(arbol, x_arbol, y_arbol) xd
+entrenar_arbol_momero(arbol, x_clientes, y_clientes) xd
+when haces "Arbol [22, 6.8]: " + predecir_arbol_momero(arbol, [22, 6.8]) xd
+when haces "Arbol [50, 1.2]: " + predecir_arbol_momero(arbol, [50, 1.2]) xd
 
-pred_sujeto1 = predecir_arbol_momero(arbol, [22, 6.8]) xd
-pred_sujeto2 = predecir_arbol_momero(arbol, [50, 1.2]) xd
-when haces "Arbol predice para [22 anios, 6.8h]: " + pred_sujeto1 xd
-when haces "Arbol predice para [50 anios, 1.2h]: " + pred_sujeto2 xd
+puntos = [[10, 12], [11, 14], [12, 10], [50, 55], [52, 53], [48, 58], [90, 85], [95, 92], [92, 88]] xd
+km = agrupar_kmeans_momero(puntos, 3, 50) xd
+when haces "Centroides K-Means: " + obtener_centroides_momeros(km) xd
+when haces "Etiquetas K-Means: " + obtener_etiquetas_clusters(km) xd
+when haces "Cluster para [51, 54]: " + predecir_cluster_momero(km, [51, 54]) xd
 
-# -----------------------------------------------------------------------------
-# SECCION 8: Machine Learning - Agrupamiento no supervisado (K-Means)
-# -----------------------------------------------------------------------------
-when haces ">> 8. Ejecutando Agrupamiento K-Means Momero (3 clusters)..." xd
-
-datos_clientes = [
-    [10, 12], [11, 14], [12, 10],
-    [50, 55], [52, 53], [48, 58],
-    [90, 85], [95, 92], [92, 88]
-] xd
-
-modelo_km = agrupar_kmeans_momero(datos_clientes, 3, 50) xd
-centroides = obtener_centroides_momeros(modelo_km) xd
-etiquetas = obtener_etiquetas_clusters(modelo_km) xd
-when haces "Centroides calculados: " + centroides xd
-when haces "Etiquetas de cluster para cada cliente: " + etiquetas xd
-
-nuevo_cliente = [51, 54] xd
-cluster_asignado = predecir_cluster_momero(modelo_km, nuevo_cliente) xd
-when haces "Nuevo cliente [51, 54] asignado al cluster: " + cluster_asignado xd
-
-when haces "=== DEMOSTRACION COMPLETADA CON EXITO PAPU XD ===" xd
+when haces "=== EJECUCION FINALIZADA ===" xd

@@ -281,13 +281,51 @@ class TablaMomo:
         return cls(columnas_datos)
 
     @classmethod
+    def desde_txt(cls, ruta_archivo, separador=None):
+        if not os.path.exists(ruta_archivo):
+            raise FileNotFoundError(f"No se encontro el archivo TXT: '{ruta_archivo}' xd")
+
+        with open(ruta_archivo, 'r', encoding='utf-8', errors='replace') as f:
+            lineas = [l.rstrip('\r\n') for l in f if l.strip() and not l.strip().startswith('#')]
+
+        if not lineas:
+            return cls({})
+
+        if separador in ("\\t", "tab"):
+            separador = "\t"
+
+        if not separador:
+            primera = lineas[0]
+            for sep_cand in ("\t", "|", ";", ","):
+                if sep_cand in primera:
+                    separador = sep_cand
+                    break
+
+        if separador:
+            filas = [l.split(separador) for l in lineas]
+        else:
+            filas = [l.split() for l in lineas]
+
+        encabezados = [h.strip() for h in filas[0]]
+        columnas_datos = {h: [] for h in encabezados}
+
+        for fila in filas[1:]:
+            for col_idx, enc in enumerate(encabezados):
+                val = inferir_tipo_valor(fila[col_idx]) if col_idx < len(fila) else None
+                columnas_datos[enc].append(val)
+
+        return cls(columnas_datos)
+
+    @classmethod
     def pasa_el_pack(cls, ruta_archivo, separador=","):
-        """Carga un archivo CSV o JSON utilizando parsers propios en Python puro."""
         if not os.path.exists(ruta_archivo):
             raise FileNotFoundError(f"No se encontro el archivo de datos: '{ruta_archivo}' xd")
 
         if ruta_archivo.lower().endswith(".json"):
             return cls.desde_json(ruta_archivo)
+        if ruta_archivo.lower().endswith(".txt"):
+            sep_txt = None if separador == "," else separador
+            return cls.desde_txt(ruta_archivo, separador=sep_txt)
 
         with open(ruta_archivo, 'r', encoding='utf-8', errors='replace') as f:
             contenido = f.read()
@@ -323,6 +361,9 @@ class TablaMomo:
             with open(ruta_archivo, 'w', encoding='utf-8') as f:
                 json.dump(registros, f, indent=2, ensure_ascii=False)
             return
+
+        if ruta_archivo.lower().endswith(".txt") and separador == ",":
+            separador = "\t"
 
         with open(ruta_archivo, 'w', encoding='utf-8') as f:
             # Escribir encabezados

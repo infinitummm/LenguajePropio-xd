@@ -1,0 +1,16 @@
+id_cliente	ciudad	edad	sesiones_mes	tiempo_min	gasto_usd	membresia	recompra
+1001	Bogota	24	14	42.5	320.50	Oro	1
+1002	Medellin	31	9	28.0	185.00	Plata	1
+1003	Cali	19	4	11.2	45.00	Bronce	0
+1004	Bogota	28	18	55.0	490.00	Oro	1
+1005	Barranquilla	42	6	19.5	110.20	Bronce	0
+1006	Medellin	35	15	48.3	410.75	Oro	1
+1007	Bucaramanga	22	11	34.0	230.00	Plata	1
+1008	Cali	45	3	9.5	38.50	Bronce	0
+1009	Bogota	33	20	61.4	540.80	Oro	1
+1010	Cartagena	27	8	24.1	155.00	Plata	0
+1011	Medellin	29	16	49.8	395.40	Oro	1
+1012	Bucaramanga	38	5	15.0	82.00	Bronce	0
+1013	Cali	26	13	39.2	285.60	Plata	1
+1014	Barranquilla	50	2	7.8	29.90	Bronce	0
+1015	Cartagena	30	17	52.0	460.00	Oro	1

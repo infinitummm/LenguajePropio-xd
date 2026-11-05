@@ -1058,6 +1058,12 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
                 return TablaMomo.desde_json(str(argumentos[0]))
             raise ErrorSemantico("'cargar_momo_json' requiere 1 argumento: (ruta_archivo).", linea=ctx.start.line, columna=ctx.start.column)
 
+        elif func_nombre_lower in ("cargar_momo_txt", "cargar_txt"):
+            if len(argumentos) >= 1:
+                sep = str(argumentos[1]) if len(argumentos) > 1 else None
+                return TablaMomo.desde_txt(str(argumentos[0]), separador=sep)
+            raise ErrorSemantico("'cargar_momo_txt' requiere (ruta_archivo, [separador]).", linea=ctx.start.line, columna=ctx.start.column)
+
         elif func_nombre_lower in ("crear_tabla_momo", "tabla_nueva"):
             if len(argumentos) == 1 and isinstance(argumentos[0], (dict, MapaMomero)):
                 return TablaMomo.crear_en_memoria(argumentos[0], [])
@@ -1117,15 +1123,56 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
                 return m.transponer()
             raise ErrorSemantico("'transponer_matriz' requiere 1 matriz.", linea=ctx.start.line, columna=ctx.start.column)
 
+        elif func_nombre_lower in ("determinante_matriz", "determinante"):
+            if len(argumentos) == 1:
+                m = argumentos[0] if isinstance(argumentos[0], MatrizMomera) else MatrizMomera(self._normalizar_datos_para_ml(argumentos[0]))
+                return m.determinante()
+            raise ErrorSemantico("'determinante_matriz' requiere 1 matriz cuadrada.", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("inversa_matriz", "inversa"):
+            if len(argumentos) == 1:
+                m = argumentos[0] if isinstance(argumentos[0], MatrizMomera) else MatrizMomera(self._normalizar_datos_para_ml(argumentos[0]))
+                return m.inversa()
+            raise ErrorSemantico("'inversa_matriz' requiere 1 matriz cuadrada.", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("gauss_jordan_matriz", "gauss_jordan", "escalonar_matriz"):
+            if len(argumentos) == 1:
+                m = argumentos[0] if isinstance(argumentos[0], MatrizMomera) else MatrizMomera(self._normalizar_datos_para_ml(argumentos[0]))
+                return m.gauss_jordan()
+            raise ErrorSemantico("'gauss_jordan_matriz' requiere 1 matriz.", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("resolver_sistema_lineal", "resolver_sistema", "resolver_gauss_jordan"):
+            if len(argumentos) == 2:
+                m = argumentos[0] if isinstance(argumentos[0], MatrizMomera) else MatrizMomera(self._normalizar_datos_para_ml(argumentos[0]))
+                b = self._normalizar_datos_para_ml(argumentos[1])
+                return ListaMomera(m.resolver_sistema(b))
+            raise ErrorSemantico("'resolver_sistema_lineal' requiere (matriz_A, vector_b).", linea=ctx.start.line, columna=ctx.start.column)
+
         # --- Machine Learning: Regresión Lineal ---
-        elif func_nombre_lower in ("entrenar_regresion_momera", "regresion_lineal"):
+        elif func_nombre_lower in ("entrenar_regresion_momera", "regresion_lineal", "entrenar_regresion_gradiente"):
             if len(argumentos) >= 2:
                 X = self._normalizar_datos_para_ml(argumentos[0])
                 y = self._normalizar_datos_para_ml(argumentos[1])
                 modelo = RegresionLinealMomera()
-                modelo.entrenar(X, y)
+                if len(argumentos) >= 4:
+                    modelo.entrenar(X, y, epocas=int(argumentos[2]), tasa_aprendizaje=float(argumentos[3]))
+                elif func_nombre_lower == "entrenar_regresion_gradiente":
+                    ep = int(argumentos[2]) if len(argumentos) > 2 else 500
+                    modelo.entrenar(X, y, epocas=ep, tasa_aprendizaje=0.02)
+                else:
+                    modelo.entrenar(X, y)
                 return modelo
-            raise ErrorSemantico("'entrenar_regresion_momera' requiere (X, y).", linea=ctx.start.line, columna=ctx.start.column)
+            raise ErrorSemantico("'entrenar_regresion_momera' requiere (X, y, [epocas, tasa]).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("obtener_costo_regresion", "costo_regresion"):
+            if len(argumentos) == 1 and isinstance(argumentos[0], RegresionLinealMomera):
+                return ListaMomera(argumentos[0].historial_costo)
+            raise ErrorSemantico("'obtener_costo_regresion' requiere (modelo_regresion).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("obtener_costo_neurona", "costo_neurona"):
+            if len(argumentos) == 1 and isinstance(argumentos[0], PerceptronMomero):
+                return ListaMomera(argumentos[0].historial_costo)
+            raise ErrorSemantico("'obtener_costo_neurona' requiere (neurona).", linea=ctx.start.line, columna=ctx.start.column)
 
         elif func_nombre_lower in ("predecir_regresion_momera", "predecir_regresion"):
             if len(argumentos) == 2 and isinstance(argumentos[0], RegresionLinealMomera):
