@@ -675,6 +675,106 @@ def graficar_cajas(tabla, col_x: str, col_y: str = None, titulo: str = "Diagrama
     return ruta_salida
 
 
+def graficar_curva_perdida(datos_o_modelo, ruta_salida: str = "salidas/curva_perdida.png",
+                           titulo: str = "Curva de Perdida (Loss vs Epocas)",
+                           eje_x: str = "Epocas", eje_y: str = "Costo"):
+    historial = None
+    if hasattr(datos_o_modelo, 'historial_costo') and datos_o_modelo.historial_costo:
+        historial = [float(v) for v in datos_o_modelo.historial_costo]
+    elif hasattr(datos_o_modelo, 'obtener_historial_perdida'):
+        perd = datos_o_modelo.obtener_historial_perdida()
+        if perd:
+            historial = [float(v) for v in perd]
+    elif hasattr(datos_o_modelo, 'historial_perdida') and datos_o_modelo.historial_perdida:
+        historial = [float(v) for v in datos_o_modelo.historial_perdida]
+    elif hasattr(datos_o_modelo, 'datos') and isinstance(datos_o_modelo.datos, list):
+        historial = [float(v) for v in datos_o_modelo.datos if isinstance(v, (int, float))]
+    elif isinstance(datos_o_modelo, (list, tuple)):
+        historial = [float(v) for v in datos_o_modelo if isinstance(v, (int, float))]
+    elif hasattr(datos_o_modelo, 'columnas'):
+        for col in ("loss", "costo", "perdida", "error"):
+            if col in datos_o_modelo.columnas:
+                historial = [float(v) for v in datos_o_modelo[col].datos if v is not None]
+                break
+        if historial is None and len(datos_o_modelo.columnas) > 0:
+            historial = [float(v) for v in datos_o_modelo[datos_o_modelo.columnas[-1]].datos if v is not None]
+
+    if not historial:
+        raise ValueError("No se encontraron datos numéricos de costo/pérdida para graficar.")
+
+    ancho_lienzo, alto_lienzo = 720, 460
+    lienzo = LienzoMomo(ancho_lienzo, alto_lienzo)
+
+    m_izq, m_der, m_sup, m_inf = 80, 45, 60, 65
+    x_origen = m_izq
+    y_origen = alto_lienzo - m_inf
+    ancho_util = ancho_lienzo - m_izq - m_der
+    alto_util = y_origen - m_sup
+
+    max_y = max(historial)
+    min_y = min(historial)
+    rango_y = (max_y - min_y) if (max_y - min_y) > 0 else 1.0
+    cota_inf = max(0.0, min_y - rango_y * 0.05)
+    cota_sup = max_y + rango_y * 0.08
+    delta_y = (cota_sup - cota_inf) if (cota_sup - cota_inf) > 0 else 1.0
+
+    lienzo.dibujar_texto(titulo, m_izq + 10, 20, color=(20, 25, 40), escala=2)
+
+    num_div_y = 5
+    for i in range(num_div_y + 1):
+        frac = i / num_div_y
+        val = cota_inf + frac * delta_y
+        py = int(y_origen - (frac * alto_util))
+        lienzo.dibujar_linea(x_origen, py, x_origen + ancho_util, py, color=(230, 235, 242), grosor=1)
+        txt_y = f"{val:.4f}" if delta_y < 1 else (f"{val:.2f}" if delta_y < 100 else f"{int(val)}")
+        lienzo.dibujar_texto(txt_y, 10, py - 4, color=(100, 110, 130), escala=1)
+
+    lienzo.dibujar_linea(x_origen, y_origen, x_origen + ancho_util, y_origen, color=(50, 60, 80), grosor=2)
+    lienzo.dibujar_linea(x_origen, y_origen, x_origen, m_sup - 10, color=(50, 60, 80), grosor=2)
+
+    if eje_x:
+        lienzo.dibujar_texto(eje_x, x_origen + (ancho_util // 2) - (len(eje_x) * 3), alto_lienzo - 25, color=(50, 60, 80), escala=1)
+    if eje_y:
+        lienzo.dibujar_texto(eje_y, m_izq, m_sup - 25, color=(50, 60, 80), escala=1)
+
+    n_pts = len(historial)
+    num_div_x = min(5, n_pts - 1) if n_pts > 1 else 1
+    for i in range(num_div_x + 1):
+        idx_ep = int(round(i * (n_pts - 1) / num_div_x)) if n_pts > 1 else 0
+        px = int(x_origen + (i * ancho_util / num_div_x))
+        lienzo.dibujar_linea(px, y_origen, px, y_origen + 5, color=(50, 60, 80), grosor=1)
+        lienzo.dibujar_texto(str(idx_ep), px - 8, y_origen + 10, color=(80, 90, 110), escala=1)
+
+    puntos_px = []
+    paso_x = ancho_util / (n_pts - 1) if n_pts > 1 else ancho_util / 2
+    for idx, val in enumerate(historial):
+        px = int(x_origen + idx * paso_x) if n_pts > 1 else int(x_origen + paso_x)
+        py = int(y_origen - ((val - cota_inf) / delta_y) * alto_util)
+        puntos_px.append((px, py))
+
+    for i in range(len(puntos_px) - 1):
+        x_a, y_a = puntos_px[i]
+        x_b, y_b = puntos_px[i + 1]
+        lienzo.dibujar_linea(x_a, y_a, x_b, y_b, color=(30, 136, 229), grosor=2)
+
+    px0, py0 = puntos_px[0]
+    lienzo.dibujar_circulo(px0, py0, radio=4, color_relleno=(229, 57, 53), color_borde=(30, 40, 60))
+    txt_ini = f"Ini: {historial[0]:.3f}"
+    lienzo.dibujar_texto(txt_ini, px0 + 8, py0 - 8, color=(229, 57, 53), escala=1)
+
+    pxf, pyf = puntos_px[-1]
+    lienzo.dibujar_circulo(pxf, pyf, radio=4, color_relleno=(67, 160, 71), color_borde=(30, 40, 60))
+    txt_fin = f"Fin: {historial[-1]:.4f}"
+    lienzo.dibujar_texto(txt_fin, max(m_izq, pxf - 75), pyf - 16, color=(67, 160, 71), escala=1)
+
+    os.makedirs(os.path.dirname(os.path.abspath(ruta_salida)), exist_ok=True)
+    lienzo.exportar_png(ruta_salida)
+    return ruta_salida
+
+
+graficar_perdida = graficar_curva_perdida
+
+
 # =============================================================================
 # 5. VISOR INTERACTIVO NATIVO (100% Python Estándar con Tkinter)
 # =============================================================================

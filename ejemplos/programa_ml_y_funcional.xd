@@ -43,6 +43,7 @@ notas = [2.2, 2.8, 3.5, 4.0, 4.6, 5.0] xd
 reg_gd = entrenar_regresion_gradiente(horas, notas, 600, 0.03) xd
 when haces "Regresion Gradiente (coefs): " + coeficientes_regresion(reg_gd) xd
 when haces "Prediccion para 4.5h: " + predecir_regresion_momera(reg_gd, 4.5) xd
+graficar_perdida(reg_gd, "salidas/curva_perdida_regresion.png") xd
 
 x_or = [[0, 0], [0, 1], [1, 0], [1, 1]] xd
 y_or = [0, 1, 1, 1] xd
@@ -57,6 +58,7 @@ cerebro = crear_cerebro_momero([2, 4, 1]) xd
 entrenar_cerebro_momero(cerebro, x_xor, y_xor, 500, 0.3) xd
 when haces "MLP XOR([0, 1]): " + predecir_con_la_grasa(cerebro, [0, 1]) xd
 when haces "MLP XOR([1, 1]): " + predecir_con_la_grasa(cerebro, [1, 1]) xd
+graficar_perdida(cerebro, "salidas/curva_perdida_mlp.png") xd
 
 x_clientes = [[18, 7.0], [21, 6.5], [25, 8.0], [45, 1.5], [52, 2.0], [60, 1.0]] xd
 y_clientes = ["Recurrente", "Recurrente", "Recurrente", "Ocasional", "Ocasional", "Ocasional"] xd

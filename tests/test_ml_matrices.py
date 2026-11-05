@@ -1,3 +1,4 @@
+import os
 import unittest
 from src.core.matrices_momeras import MatrizMomera
 from src.core.ia_momera import (
@@ -8,6 +9,7 @@ from src.core.ia_momera import (
     KMeansMomero
 )
 from src.core.datos_momeros import TablaMomo
+from src.core.graficas_momeras import graficar_curva_perdida
 
 
 class TestMatrizMomera(unittest.TestCase):
@@ -89,6 +91,16 @@ class TestMachineLearningMomero(unittest.TestCase):
         self.assertEqual(km.etiquetas[0], km.etiquetas[1])
         self.assertEqual(km.etiquetas[2], km.etiquetas[3])
         self.assertNotEqual(km.etiquetas[0], km.etiquetas[2])
+
+    def test_graficar_curva_perdida(self):
+        reg = RegresionLinealMomera()
+        reg.entrenar([1, 2, 3], [2, 4, 6], epocas=15, tasa_aprendizaje=0.01)
+        ruta = "salidas/test_curva_perdida.png"
+        res = graficar_curva_perdida(reg, ruta)
+        self.assertTrue(os.path.exists(ruta))
+        with open(ruta, "rb") as f:
+            firma = f.read(8)
+        self.assertEqual(firma, b"\x89PNG\r\n\x1a\n")
 
 
 class TestDatosNoCSV(unittest.TestCase):

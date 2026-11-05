@@ -36,7 +36,9 @@ from src.core.graficas_momeras import (
     graficar_lineas,
     graficar_dispersion,
     graficar_histograma,
-    graficar_cajas
+    graficar_cajas,
+    graficar_curva_perdida,
+    graficar_perdida
 )
 from src.semantica.tabla_simbolos import TablaSimbolos, ErrorSemantico, SimboloFuncion
 
@@ -1168,6 +1170,14 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
             if len(argumentos) == 1 and isinstance(argumentos[0], RegresionLinealMomera):
                 return ListaMomera(argumentos[0].historial_costo)
             raise ErrorSemantico("'obtener_costo_regresion' requiere (modelo_regresion).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("graficar_perdida", "graficar_curva_perdida", "graficar_costo"):
+            if len(argumentos) >= 1:
+                ruta = str(argumentos[1]) if len(argumentos) > 1 else "salidas/curva_perdida.png"
+                archivo = graficar_curva_perdida(argumentos[0], ruta_salida=ruta)
+                self.graficas_generadas.append(archivo)
+                return archivo
+            raise ErrorSemantico("'graficar_perdida' requiere (modelo_o_historial, [ruta_salida]).", linea=ctx.start.line, columna=ctx.start.column)
 
         elif func_nombre_lower in ("obtener_costo_neurona", "costo_neurona"):
             if len(argumentos) == 1 and isinstance(argumentos[0], PerceptronMomero):
