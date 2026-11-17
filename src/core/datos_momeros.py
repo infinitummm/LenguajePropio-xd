@@ -11,6 +11,9 @@ y lectura/escritura de texto delimitado, CSV y JSON.
 
 import json
 import os
+import re
+import xml.etree.ElementTree as ET
+import zipfile
 from src.core.matematica_momera import VectorMomo
 
 
@@ -263,13 +266,23 @@ class TablaMomo:
     @classmethod
     def crear_en_memoria(cls, columnas, filas_o_datos):
         """Crea una TablaMomo en memoria a partir de listas de columnas y filas o mapas."""
+        if hasattr(columnas, "_tabla"):
+            columnas = {str(k): (v.datos if hasattr(v, "datos") else v) for k, v in columnas._tabla.items()}
         if isinstance(columnas, dict):
             return cls.desde_json(columnas)
+        if hasattr(columnas, "datos"):
+            columnas = columnas.datos
         cols = list(columnas) if isinstance(columnas, (list, tuple)) else [str(columnas)]
         cols = [str(c) for c in cols]
         columnas_datos = {c: [] for c in cols}
+        if hasattr(filas_o_datos, "datos"):
+            filas_o_datos = filas_o_datos.datos
         if isinstance(filas_o_datos, (list, tuple)):
             for fila in filas_o_datos:
+                if hasattr(fila, "datos"):
+                    fila = fila.datos
+                elif hasattr(fila, "_tabla"):
+                    fila = fila._tabla
                 if isinstance(fila, (list, tuple)):
                     for i, c in enumerate(cols):
                         columnas_datos[c].append(fila[i] if i < len(fila) else None)
@@ -279,6 +292,144 @@ class TablaMomo:
                 else:
                     columnas_datos[cols[0]].append(fila)
         return cls(columnas_datos)
+
+    @staticmethod
+    def _col_letras_a_indice(ref_celda):
+        letras = "".join(ch for ch in ref_celda if ch.isalpha()).upper()
+        if not letras:
+            return None
+        idx = 0
+        for ch in letras:
+            idx = idx * 26 + (ord(ch) - ord("A") + 1)
+        return idx - 1
+
+    @classmethod
+    def desde_xlsx(cls, ruta_archivo, hoja=None):
+        """Carga datos desde un archivo Excel (.xlsx) usando librería estándar."""
+        if not os.path.exists(ruta_archivo):
+            raise FileNotFoundError(f"No se encontro el archivo XLSX: '{ruta_archivo}' xd")
+
+        def _tag(el):
+            return el.tag.split("}", 1)[-1] if "}" in el.tag else el.tag
+
+        with zipfile.ZipFile(ruta_archivo, "r") as zf:
+            nombres = set(zf.namelist())
+
+            shared_strings = []
+            if "xl/sharedStrings.xml" in nombres:
+                root_ss = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+                for si in root_ss:
+                    if _tag(si) == "si":
+                        partes = []
+                        for nodo in si.iter():
+                            if _tag(nodo) == "t" and nodo.text is not None:
+                                partes.append(nodo.text)
+                        shared_strings.append("".join(partes))
+
+            ruta_hoja = None
+            if "xl/workbook.xml" in nombres and "xl/_rels/workbook.xml.rels" in nombres:
+                wb_root = ET.fromstring(zf.read("xl/workbook.xml"))
+                rels_root = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
+                rels_map = {}
+                for rel in rels_root:
+                    rid = rel.attrib.get("Id")
+                    target = rel.attrib.get("Target", "").lstrip("/")
+                    if target and not target.startswith("xl/"):
+                        target = f"xl/{target}"
+                    if rid:
+                        rels_map[rid] = target
+
+                for elem in wb_root.iter():
+                    if _tag(elem) == "sheet":
+                        nombre_sheet = elem.attrib.get("name")
+                        rid = None
+                        for k, v in elem.attrib.items():
+                            if k.endswith("}id") or k == "r:id" or k == "id":
+                                rid = v
+                                break
+                        if hoja is None or (nombre_sheet and nombre_sheet.lower() == str(hoja).lower()):
+                            cand = rels_map.get(rid)
+                            if cand and cand in nombres:
+                                ruta_hoja = cand
+                                break
+
+            if not ruta_hoja:
+                hojas_disp = sorted(n for n in nombres if re.match(r"^xl/worksheets/sheet\d+\.xml$", n))
+                if not hojas_disp:
+                    return cls({})
+                ruta_hoja = "xl/worksheets/sheet1.xml" if "xl/worksheets/sheet1.xml" in nombres else hojas_disp[0]
+
+            sheet_root = ET.fromstring(zf.read(ruta_hoja))
+            filas_raw = []
+            max_cols = 0
+
+            for row_el in sheet_root.iter():
+                if _tag(row_el) != "row":
+                    continue
+                fila_celdas = {}
+                col_seq = 0
+                for c_el in row_el:
+                    if _tag(c_el) != "c":
+                        continue
+                    ref = c_el.attrib.get("r", "")
+                    col_idx = cls._col_letras_a_indice(ref)
+                    if col_idx is None:
+                        col_idx = col_seq
+                    col_seq = col_idx + 1
+
+                    tipo = c_el.attrib.get("t", "")
+                    val_text = None
+                    inline_text = None
+                    for child in c_el:
+                        t_name = _tag(child)
+                        if t_name == "v":
+                            val_text = child.text
+                        elif t_name == "is":
+                            inline_text = "".join(
+                                n.text for n in child.iter() if _tag(n) == "t" and n.text is not None
+                            )
+
+                    if tipo == "s":
+                        if val_text is not None and val_text.isdigit():
+                            s_idx = int(val_text)
+                            val = shared_strings[s_idx] if s_idx < len(shared_strings) else ""
+                            val = val.strip() if isinstance(val, str) else val
+                            if val == "":
+                                val = None
+                        else:
+                            val = None
+                    elif tipo == "inlineStr":
+                        val = inline_text.strip() if inline_text else None
+                    elif tipo == "b":
+                        val = (val_text == "1") if val_text is not None else None
+                    elif tipo in ("str", "e"):
+                        val = val_text if val_text not in (None, "") else None
+                    else:
+                        val = inferir_tipo_valor(val_text) if val_text is not None else None
+
+                    fila_celdas[col_idx] = val
+                    if col_idx + 1 > max_cols:
+                        max_cols = col_idx + 1
+
+                if fila_celdas and any(v is not None for v in fila_celdas.values()):
+                    filas_raw.append(fila_celdas)
+
+            if not filas_raw:
+                return cls({})
+
+            encabezado_map = filas_raw[0]
+            encabezados = []
+            for idx in range(max_cols):
+                raw_h = encabezado_map.get(idx)
+                nombre_h = str(raw_h).strip() if raw_h not in (None, "") else f"col_{idx}"
+                encabezados.append(nombre_h)
+
+            columnas_datos = {h: [] for h in encabezados}
+            for fila_map in filas_raw[1:]:
+                for idx, enc in enumerate(encabezados):
+                    columnas_datos[enc].append(fila_map.get(idx, None))
+
+            return cls(columnas_datos)
 
     @classmethod
     def desde_txt(cls, ruta_archivo, separador=None):
@@ -321,9 +472,12 @@ class TablaMomo:
         if not os.path.exists(ruta_archivo):
             raise FileNotFoundError(f"No se encontro el archivo de datos: '{ruta_archivo}' xd")
 
-        if ruta_archivo.lower().endswith(".json"):
+        ruta_lower = ruta_archivo.lower()
+        if ruta_lower.endswith((".xlsx", ".xlsm")):
+            return cls.desde_xlsx(ruta_archivo)
+        if ruta_lower.endswith(".json"):
             return cls.desde_json(ruta_archivo)
-        if ruta_archivo.lower().endswith(".txt"):
+        if ruta_lower.endswith(".txt"):
             sep_txt = None if separador == "," else separador
             return cls.desde_txt(ruta_archivo, separador=sep_txt)
 
@@ -478,6 +632,47 @@ class TablaMomo:
             if col not in self._columnas:
                 raise KeyError(f"No se puede agrupar por '{col}' porque no existe en la tabla. Columnas: {self.columnas}")
         return AgrupamientoMomo(self, columnas_clave)
+
+    def describir(self):
+        """Genera una tabla resumen con estadísticas descriptivas y nulos por columna."""
+        cols_res = {
+            "columna": [],
+            "tipo": [],
+            "no_nulos": [],
+            "nulos": [],
+            "unicos": [],
+            "promedio": [],
+            "desviacion": [],
+            "minimo": [],
+            "mediana": [],
+            "maximo": [],
+        }
+        for col in self.columnas:
+            datos = self._columnas[col].datos
+            no_nulos = [v for v in datos if v is not None]
+            nulos = len(datos) - len(no_nulos)
+            unicos = len(set(str(v) for v in no_nulos))
+            nums = [float(v) for v in no_nulos if isinstance(v, (int, float)) and not isinstance(v, bool)]
+            es_num = len(nums) > 0 and len(nums) == len(no_nulos)
+            cols_res["columna"].append(col)
+            cols_res["tipo"].append("numerica" if es_num else "categorica")
+            cols_res["no_nulos"].append(len(no_nulos))
+            cols_res["nulos"].append(nulos)
+            cols_res["unicos"].append(unicos)
+            if nums:
+                vec = VectorMomo(nums)
+                cols_res["promedio"].append(round(vec.promedio(), 4))
+                cols_res["desviacion"].append(round(vec.desviacion_pro(), 4))
+                cols_res["minimo"].append(round(vec.el_mas_manco(), 4))
+                cols_res["mediana"].append(round(vec.mediana(), 4))
+                cols_res["maximo"].append(round(vec.el_mas_pro(), 4))
+            else:
+                cols_res["promedio"].append(None)
+                cols_res["desviacion"].append(None)
+                cols_res["minimo"].append(None)
+                cols_res["mediana"].append(None)
+                cols_res["maximo"].append(None)
+        return TablaMomo(cols_res)
 
     def ver_primeras_filas(self, n=5):
         """Muestra una vista previa en consola de las primeras filas de la tabla."""

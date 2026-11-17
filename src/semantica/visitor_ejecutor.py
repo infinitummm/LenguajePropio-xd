@@ -10,6 +10,7 @@ ejecuta funciones de usuario, bucles (while/for), condicionales y operaciones
 vectoriales y tabulares.
 """
 
+import math
 import os
 from src.parser.LenguajeMomoXDVisitor import LenguajeMomoXDVisitor
 from src.parser.LenguajeMomoXDParser import LenguajeMomoXDParser
@@ -29,7 +30,8 @@ from src.core.ia_momera import (
     PerceptronMomero,
     CerebroMomero,
     ArbolDecisionMomero,
-    KMeansMomero
+    KMeansMomero,
+    sigmoide as _sigmoide_fn
 )
 from src.core.graficas_momeras import (
     graficar_barras,
@@ -440,7 +442,13 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
             if not col_x:
                 col_x = columnas_texto[0] if columnas_texto else columnas[0]
             if not col_y:
-                col_y = columnas_numericas[0] if columnas_numericas else (columnas[1] if len(columnas) > 1 else columnas[0])
+                cols_num_disp = [c for c in columnas_numericas if c != col_x]
+                if cols_num_disp:
+                    col_y = cols_num_disp[0]
+                elif columnas_numericas:
+                    col_y = columnas_numericas[0]
+                else:
+                    col_y = columnas[1] if len(columnas) > 1 else columnas[0]
             if tipo_graf == "graficar_momos_en_barras":
                 archivo = graficar_barras(tabla, col_x, col_y, titulo=titulo, eje_x=eje_x or col_x, eje_y=eje_y or col_y, ruta_salida=guardar)
             else:
@@ -1029,7 +1037,7 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
             if len(argumentos) == 2:
                 col = argumentos[0]
                 func = argumentos[1]
-                elems = col.datos if isinstance(col, (ListaMomera, VectorMomo)) else list(col)
+                elems = col.datos if isinstance(col, (ListaMomera, VectorMomo, SerieMomo)) else list(col)
                 res = [self._invocar_callable(func, [item], linea=ctx.start.line, columna=ctx.start.column) for item in elems]
                 return ListaMomera(res)
             raise ErrorSemantico("'mapear_momo' requiere 2 argumentos: (coleccion, funcion).", linea=ctx.start.line, columna=ctx.start.column)
@@ -1038,7 +1046,7 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
             if len(argumentos) == 2:
                 col = argumentos[0]
                 func = argumentos[1]
-                elems = col.datos if isinstance(col, (ListaMomera, VectorMomo)) else list(col)
+                elems = col.datos if isinstance(col, (ListaMomera, VectorMomo, SerieMomo)) else list(col)
                 res = [item for item in elems if bool(self._invocar_callable(func, [item], linea=ctx.start.line, columna=ctx.start.column))]
                 return ListaMomera(res)
             raise ErrorSemantico("'filtrar_momo' requiere 2 argumentos: (coleccion, funcion_condicion).", linea=ctx.start.line, columna=ctx.start.column)
@@ -1048,7 +1056,7 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
                 col = argumentos[0]
                 func = argumentos[1]
                 acum = argumentos[2]
-                elems = col.datos if isinstance(col, (ListaMomera, VectorMomo)) else list(col)
+                elems = col.datos if isinstance(col, (ListaMomera, VectorMomo, SerieMomo)) else list(col)
                 for item in elems:
                     acum = self._invocar_callable(func, [acum, item], linea=ctx.start.line, columna=ctx.start.column)
                 return acum
@@ -1066,20 +1074,75 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
                 return TablaMomo.desde_txt(str(argumentos[0]), separador=sep)
             raise ErrorSemantico("'cargar_momo_txt' requiere (ruta_archivo, [separador]).", linea=ctx.start.line, columna=ctx.start.column)
 
+        elif func_nombre_lower in ("cargar_momo_xlsx", "cargar_xlsx", "cargar_excel"):
+            if len(argumentos) >= 1:
+                hoja = str(argumentos[1]) if len(argumentos) > 1 else None
+                try:
+                    return TablaMomo.desde_xlsx(str(argumentos[0]), hoja=hoja)
+                except FileNotFoundError as e:
+                    raise ErrorSemantico(str(e), linea=ctx.start.line, columna=ctx.start.column, tipo_error="ARCHIVO_NO_ENCONTRADO")
+            raise ErrorSemantico("'cargar_momo_xlsx' requiere (ruta_archivo, [hoja]).", linea=ctx.start.line, columna=ctx.start.column)
+
         elif func_nombre_lower in ("crear_tabla_momo", "tabla_nueva"):
             if len(argumentos) == 1 and isinstance(argumentos[0], (dict, MapaMomero)):
                 return TablaMomo.crear_en_memoria(argumentos[0], [])
             elif len(argumentos) >= 2:
-                cols = argumentos[0].datos if isinstance(argumentos[0], (ListaMomera, VectorMomo)) else argumentos[0]
-                filas = argumentos[1].datos if isinstance(argumentos[1], (ListaMomera, VectorMomo)) else argumentos[1]
+                cols = self._normalizar_datos_para_ml(argumentos[0])
+                filas = self._normalizar_datos_para_ml(argumentos[1])
                 return TablaMomo.crear_en_memoria(cols, filas)
             raise ErrorSemantico("'crear_tabla_momo' requiere (columnas, filas) o un mapa.", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("describir_tabla", "resumen_eda", "describir_momo"):
+            if len(argumentos) == 1 and isinstance(argumentos[0], TablaMomo):
+                return argumentos[0].describir()
+            raise ErrorSemantico("'describir_tabla' requiere 1 TablaMomo.", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("ver_filas", "mostrar_tabla"):
+            if len(argumentos) >= 1 and isinstance(argumentos[0], TablaMomo):
+                n = int(argumentos[1]) if len(argumentos) > 1 else 10
+                return argumentos[0].ver_primeras_filas(n)
+            raise ErrorSemantico("'ver_filas' requiere (tabla, [num_filas]).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("tratar_nulos", "limpiar_nulos"):
+            if len(argumentos) >= 1 and isinstance(argumentos[0], TablaMomo):
+                col = str(argumentos[1]) if len(argumentos) > 1 and argumentos[1] not in (None, "") else None
+                val_relleno = argumentos[2] if len(argumentos) > 2 else 0
+                eliminar = bool(argumentos[3]) if len(argumentos) > 3 else False
+                return argumentos[0].tratar_datos_faltantes(columna=col, valor_relleno=val_relleno, eliminar=eliminar)
+            raise ErrorSemantico("'tratar_nulos' requiere (tabla, [columna, valor_relleno, eliminar]).", linea=ctx.start.line, columna=ctx.start.column)
 
         elif func_nombre_lower in ("exportar_momo_json", "guardar_json"):
             if len(argumentos) == 2 and isinstance(argumentos[0], TablaMomo):
                 argumentos[0].subir_al_grupo(str(argumentos[1]))
                 return True
             raise ErrorSemantico("'exportar_momo_json' requiere (tabla, ruta_archivo).", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("sigmoide", "funcion_sigmoide"):
+            if len(argumentos) == 1:
+                val = argumentos[0]
+                if isinstance(val, (ListaMomera, VectorMomo, SerieMomo)):
+                    return ListaMomera([_sigmoide_fn(float(x)) for x in val])
+                return _sigmoide_fn(float(val))
+            raise ErrorSemantico("'sigmoide' requiere 1 argumento numérico o colección.", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("exp_momo", "exponencial"):
+            if len(argumentos) == 1:
+                return math.exp(float(argumentos[0]))
+            raise ErrorSemantico("'exp_momo' requiere 1 argumento numérico.", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("es_numero",):
+            if len(argumentos) == 1:
+                v = argumentos[0]
+                return 1 if (isinstance(v, (int, float)) and not isinstance(v, bool)) else 0
+            raise ErrorSemantico("'es_numero' requiere 1 argumento.", linea=ctx.start.line, columna=ctx.start.column)
+
+        elif func_nombre_lower in ("es_entero",):
+            if len(argumentos) == 1:
+                v = argumentos[0]
+                if isinstance(v, bool) or not isinstance(v, (int, float)):
+                    return 0
+                return 1 if (isinstance(v, int) or float(v).is_integer()) else 0
+            raise ErrorSemantico("'es_entero' requiere 1 argumento.", linea=ctx.start.line, columna=ctx.start.column)
 
         # --- Álgebra Matricial ---
         elif func_nombre_lower in ("crear_matriz_momera", "crear_matriz", "matriz_momera"):

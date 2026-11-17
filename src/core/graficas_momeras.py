@@ -383,7 +383,7 @@ def graficar_lineas(tabla, col_x: str, col_y: str, titulo: str = "Grafico de Lin
     max_y = max(p[1] for p in puntos)
     min_y = min(p[1] for p in puntos)
     rango_y = (max_y - min_y) if (max_y - min_y) > 0 else 1.0
-    cota_inf = max(0.0, min_y - rango_y * 0.1)
+    cota_inf = (min_y - rango_y * 0.1) if min_y < 0 else max(0.0, min_y - rango_y * 0.1)
     cota_sup = max_y + rango_y * 0.1
 
     lienzo.dibujar_texto(titulo, m_izq + 10, 20, color=(20, 25, 40), escala=2)
@@ -394,7 +394,7 @@ def graficar_lineas(tabla, col_x: str, col_y: str, titulo: str = "Grafico de Lin
         val = cota_inf + frac * (cota_sup - cota_inf)
         py = int(y_origen - (frac * alto_util))
         lienzo.dibujar_linea(x_origen, py, x_origen + ancho_util, py, color=(225, 230, 238), grosor=1)
-        txt_y = f"{val:.1f}" if (cota_sup - cota_inf) < 100 else f"{int(val)}"
+        txt_y = f"{val:.2f}" if (cota_sup - cota_inf) <= 2 else (f"{val:.1f}" if (cota_sup - cota_inf) < 100 else f"{int(val)}")
         lienzo.dibujar_texto(txt_y, 10, py - 4, color=(100, 110, 130), escala=1)
 
     lienzo.dibujar_linea(x_origen, y_origen, x_origen + ancho_util, y_origen, color=(50, 60, 80), grosor=2)
@@ -421,11 +421,15 @@ def graficar_lineas(tabla, col_x: str, col_y: str, titulo: str = "Grafico de Lin
         lienzo.dibujar_linea(x_a, y_a, x_b, y_b, color=(30, 136, 229), grosor=3)
 
     # Trazar nodos y etiquetas
-    for px, py, etq, val in coords_pixeles:
-        lienzo.dibujar_circulo(px, py, radio=5, color_relleno=(251, 140, 0), color_borde=(30, 40, 60))
-        txt_val = f"{val:.1f}" if val < 100 else f"{int(val)}"
-        lienzo.dibujar_texto(txt_val, px - 10, py - 16, color=(30, 40, 60), escala=1)
-        lienzo.dibujar_texto(etq[:6], px - 12, y_origen + 10, color=(60, 70, 90), escala=1)
+    paso_etq = max(1, n_pts // 8) if n_pts > 10 else 1
+    radio_nodo = 3 if n_pts > 15 else 5
+    for idx, (px, py, etq, val) in enumerate(coords_pixeles):
+        lienzo.dibujar_circulo(px, py, radio=radio_nodo, color_relleno=(251, 140, 0), color_borde=(30, 40, 60))
+        if idx % paso_etq == 0 or idx == n_pts - 1:
+            if n_pts <= 12:
+                txt_val = f"{val:.2f}" if abs(val) < 2 else (f"{val:.1f}" if abs(val) < 100 else f"{int(val)}")
+                lienzo.dibujar_texto(txt_val, px - 10, py - 16, color=(30, 40, 60), escala=1)
+            lienzo.dibujar_texto(etq[:6], px - 12, y_origen + 10, color=(60, 70, 90), escala=1)
 
     lienzo.exportar_png(ruta_salida)
     return ruta_salida
