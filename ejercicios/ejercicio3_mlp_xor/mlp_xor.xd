@@ -1,12 +1,3 @@
-# =============================================================================
-# Ejercicio 3: Analisis del Perceptron Multicapa (MLP) para XOR
-# Usando CerebroMomero (MLP nativo de MomoLang XD con retropropagacion)
-# =============================================================================
-
-when haces "=================================================================" xd
-when haces "  EJERCICIO 3: ANALISIS DEL PERCEPTRON MULTICAPA (MLP) PARA XOR" xd
-when haces "=================================================================" xd
-
 momo_funcion valor_absoluto(v)
     si_el_papu v < 0 entonces
         suelta_el_momo 0 - v xd
@@ -14,58 +5,31 @@ momo_funcion valor_absoluto(v)
     suelta_el_momo v xd
 fin_de_la_funcion xd
 
-# Dataset clasico de la compuerta logica XOR (no linealmente separable)
 x_xor = [[0, 0], [0, 1], [1, 0], [1, 1]] xd
 y_xor = [0, 1, 1, 0] xd
 etiquetas = ["(0,0)", "(0,1)", "(1,0)", "(1,1)"] xd
 
-# Arquitectura del MLP: 2 entradas -> 6 neuronas ocultas (sigmoide) -> 1 salida (sigmoide)
-epocas_obj = 3500 xd
-tasa_lr = 0.5 xd
-
-when haces "Arquitectura MLP: [2, 6, 1] | Activacion: Sigmoide" xd
-when haces "Hiperparametros -> Epocas: " + epocas_obj + " | Tasa de aprendizaje: " + tasa_lr xd
-
 cerebro = crear_cerebro_momero([2, 6, 1]) xd
-entrenar_cerebro_momero(cerebro, x_xor, y_xor, epocas_obj, tasa_lr) xd
+entrenar_cerebro_momero(cerebro, x_xor, y_xor, 3500, 0.5) xd
 
-# 1. Analisis de convergencia de la perdida durante el entrenamiento
 perdidas = obtener_perdida_cerebro(cerebro) xd
 n_epocas = longitud_papu(perdidas) xd
-p_ini = perdidas[0] xd
-p_25 = perdidas[874] xd
-p_50 = perdidas[1749] xd
-p_75 = perdidas[2624] xd
-p_fin = perdidas[n_epocas - 1] xd
-reduccion_pct = ((p_ini - p_fin) / p_ini) * 100 xd
+when haces "Perdida: " + perdidas[0] + " -> " + perdidas[n_epocas - 1] + " (" + n_epocas + " epocas)" xd
 
-when haces "--- Evolucion de la perdida (Costo MSE/2 por epoca) ---" xd
-when haces "  Epoca 1     : " + p_ini xd
-when haces "  Epoca 875   : " + p_25 xd
-when haces "  Epoca 1750  : " + p_50 xd
-when haces "  Epoca 2625  : " + p_75 xd
-when haces "  Epoca " + n_epocas + "  : " + p_fin xd
-when haces "  Reduccion total de perdida: " + reduccion_pct + "%" xd
-
-# Grafica de curva de perdida nativa del MLP
 graficar_perdida(cerebro, "ejercicios/ejercicio3_mlp_xor/salidas/xor_curva_perdida.png") xd
 
-# Tabla muestreada de la curva de perdida cada 100 epocas
 filas_loss = [] xd
 ep_idx = 0 xd
 mientras_el_papu ep_idx < n_epocas haz_esto
     agregar_papu(filas_loss, [ep_idx + 1, perdidas[ep_idx]]) xd
     ep_idx = ep_idx + 100 xd
 fin_del_bucle xd
-agregar_papu(filas_loss, [n_epocas, p_fin]) xd
+agregar_papu(filas_loss, [n_epocas, perdidas[n_epocas - 1]]) xd
 tabla_loss = crear_tabla_momo(["epoca", "perdida"], filas_loss) xd
 subir_al_grupo tabla_loss en "ejercicios/ejercicio3_mlp_xor/salidas/xor_evolucion_perdida.csv" xd
 
-# 2. Evaluacion de estimados sobre la tabla de verdad XOR
-when haces "--- Estimados del MLP sobre la compuerta XOR ---" xd
 aciertos = 0 xd
 suma_ecm = 0 xd
-suma_eam = 0 xd
 filas_eval = [] xd
 
 para_cada_papu idx desde 0 hasta 3 haz_esto
@@ -85,40 +49,18 @@ para_cada_papu idx desde 0 hasta 3 haz_esto
     diff = esperado - estimado xd
     err_abs = valor_absoluto(diff) xd
     err_cuad = diff * diff xd
-
-    suma_eam = suma_eam + err_abs xd
     suma_ecm = suma_ecm + err_cuad xd
 
-    when haces "  Entrada " + etiquetas[idx] + " | Esperado: " + esperado + " | Estimado: " + estimado + " | Clase: " + clase_pred + " | Error abs: " + err_abs xd
+    when haces etiquetas[idx] + " -> esperado: " + esperado + " | estimado: " + estimado + " | clase: " + clase_pred xd
     agregar_papu(filas_eval, [etiquetas[idx], esperado, estimado, clase_pred, err_abs, err_cuad]) xd
 fin_del_bucle xd
 
 exactitud = (aciertos / 4) * 100 xd
 mse = suma_ecm / 4 xd
-mae = suma_eam / 4 xd
-
-when haces "--- Metricas globales del modelo ---" xd
-when haces "  Exactitud (Accuracy): " + exactitud + "% (" + aciertos + "/4)" xd
-when haces "  Error Cuadratico Medio (MSE): " + mse xd
-when haces "  Error Absoluto Medio (MAE):   " + mae xd
+when haces "Exactitud: " + exactitud + "% (" + aciertos + "/4) | MSE: " + mse xd
 
 tabla_xor = crear_tabla_momo(["caso", "esperado", "estimado", "clase", "error_abs", "error_cuad"], filas_eval) xd
-when haces "--- Tabla resumen de estimaciones XOR ---" xd
-when haces ver_filas(tabla_xor, 10) xd
 subir_al_grupo tabla_xor en "ejercicios/ejercicio3_mlp_xor/salidas/xor_estimados.csv" xd
 
-# 3. Graficas de estimados
 graficar_momos_en_barras tabla_xor titulo "Estimados del MLP por Combinacion XOR" eje_x "caso" eje_y "estimado" guardar "ejercicios/ejercicio3_mlp_xor/salidas/xor_estimados_barras.png" xd
 graficar_momos_en_dispersion tabla_xor titulo "XOR: Valor Esperado vs Estimado MLP" eje_x "esperado" eje_y "estimado" guardar "ejercicios/ejercicio3_mlp_xor/salidas/xor_esperado_vs_estimado.png" xd
-
-# 4. Prueba de generalizacion en puntos intermedios del plano [0,1] x [0,1]
-when haces "--- Evaluacion de generalizacion en puntos cercanos ---" xd
-when haces "  (0.1, 0.1) -> esperado ~0 | estimado: " + predecir_con_la_grasa(cerebro, [0.1, 0.1]) xd
-when haces "  (0.1, 0.9) -> esperado ~1 | estimado: " + predecir_con_la_grasa(cerebro, [0.1, 0.9]) xd
-when haces "  (0.9, 0.1) -> esperado ~1 | estimado: " + predecir_con_la_grasa(cerebro, [0.9, 0.1]) xd
-when haces "  (0.9, 0.9) -> esperado ~0 | estimado: " + predecir_con_la_grasa(cerebro, [0.9, 0.9]) xd
-when haces "  (0.5, 0.5) -> frontera    | estimado: " + predecir_con_la_grasa(cerebro, [0.5, 0.5]) xd
-
-when haces "=================================================================" xd
-when haces "  FIN EJERCICIO 3" xd
-when haces "=================================================================" xd

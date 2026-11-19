@@ -1,10 +1,4 @@
-# =============================================================================
-# Ejercicio 1: Calculo del Factorial de 5! a 100! en MomoLang XD
-# =============================================================================
-
-when haces "=================================================================" xd
-when haces "  EJERCICIO 1: FACTORIAL DEL 5! AL 100! EN MOMOLANG XD" xd
-when haces "=================================================================" xd
+iniciar_rendimiento() xd
 
 momo_funcion factorial(n)
     si_el_papu n < 0 entonces
@@ -33,6 +27,4 @@ para_cada_papu num desde 5 hasta 100 haz_esto
     when haces "" + num + "! = " + valor_fact xd
 fin_del_bucle xd
 
-when haces "-----------------------------------------------------------------" xd
-when haces "Total de factoriales calculados (5! a 100!): " + longitud_papu(resultados_fact) xd
-when haces "=================================================================" xd
+medir_rendimiento("MomoLang XD") xd

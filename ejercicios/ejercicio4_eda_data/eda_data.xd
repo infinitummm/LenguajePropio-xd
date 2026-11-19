@@ -1,114 +1,38 @@
-# =============================================================================
-# Ejercicio 4: Exploracion de Datos (EDA) sobre datos/data.xlsx
-# Registros, columnas, tipos de datos, nulos, distribuciones y agrupamientos
-# =============================================================================
-
-when haces "=================================================================" xd
-when haces "  EJERCICIO 4: EXPLORACION DE DATOS (datos/data.xlsx)" xd
-when haces "=================================================================" xd
-
-# 1. Carga nativa del archivo Excel (.xlsx)
 datos = pasa_el_pack "datos/data.xlsx" xd
-
-total_registros = longitud_papu(datos) xd
 lista_cols = columnas_papu(datos) xd
-total_cols = longitud_papu(lista_cols) xd
 
-when haces "1) Dimensiones y estructura del archivo:" xd
-when haces "   - Total de registros (filas): " + total_registros xd
-when haces "   - Total de variables (cols) : " + total_cols xd
-when haces "   - Nombres de columnas       : " + lista_cols xd
+when haces "Registros: " + longitud_papu(datos) + " | Columnas: " + longitud_papu(lista_cols) + " -> " + lista_cols xd
+when haces ver_filas(datos, 5) xd
 
-# 2. Vista previa de los primeros registros
-when haces "2) Primeros 10 registros del archivo:" xd
-when haces ver_filas(datos, 10) xd
-
-# 3. Tipos de datos, conteo de nulos, valores unicos y estadisticas descriptivas
 resumen_cols = describir_tabla(datos) xd
-when haces "3) Tipos de datos, valores nulos, unicos y estadisticas descriptivas:" xd
-when haces ver_filas(resumen_cols, 10) xd
+when haces ver_filas(resumen_cols, 6) xd
 subir_al_grupo resumen_cols en "ejercicios/ejercicio4_eda_data/salidas/eda_tipos_y_estadisticas.csv" xd
 
-# 4. Verificacion de integridad (nulos / filas incompletas)
-datos_sin_nulos = tratar_nulos(datos, "", 0, 1) xd
-filas_limpias = longitud_papu(datos_sin_nulos) xd
-filas_con_nulos = total_registros - filas_limpias xd
-when haces "4) Calidad de datos e integridad:" xd
-when haces "   - Registros completos (sin nulos): " + filas_limpias xd
-when haces "   - Registros con algun nulo       : " + filas_con_nulos xd
-
-# Verificacion de anomalia ortografica detectada en nivel_edu
-registros_typo = datos |:v> but_te_enteras_que nivel_edu == "Prrimaria completa" xd
-when haces "   - Hallazgo en 'nivel_edu': categoria 'Prrimaria completa' (doble r) presente en " + longitud_papu(registros_typo) + " registros." xd
-
-# 5. Exploracion por variables categoricas: Sexo (sex)
 resumen_sexo = datos
     |:v> juntar_a_la_grasa_por [sex]
     |:v> sacar_cuentas
             registros = contar_papus(),
             ingreso_prom = promedio(ingreso_mensual),
-            ingreso_med = mediana(ingreso_mensual),
-            ingreso_max = el_mas_pro(ingreso_mensual),
-            ingreso_min = el_mas_manco(ingreso_mensual),
             edad_prom = promedio(edad),
             esc_prom = promedio(anios_esc)
     |:v> ordenar_a_los_papus ingreso_prom de_arriba_a_abajo xd
 
-when haces "5) Analisis exploratorio agrupado por sexo (sex):" xd
-when haces ver_filas(resumen_sexo, 10) xd
+when haces ver_filas(resumen_sexo, 5) xd
 subir_al_grupo resumen_sexo en "ejercicios/ejercicio4_eda_data/salidas/eda_por_sexo.csv" xd
 
-# 6. Exploracion por nivel educativo (nivel_edu)
 resumen_edu = datos
     |:v> juntar_a_la_grasa_por [nivel_edu]
     |:v> sacar_cuentas
             registros = contar_papus(),
             ingreso_prom = promedio(ingreso_mensual),
-            ingreso_med = mediana(ingreso_mensual),
-            desv_ingreso = desviacion_pro(ingreso_mensual),
-            esc_prom = promedio(anios_esc),
-            edad_prom = promedio(edad)
-    |:v> ordenar_a_los_papus ingreso_prom de_arriba_a_abajo xd
-
-when haces "6) Analisis exploratorio agrupado por nivel educativo (nivel_edu):" xd
-when haces ver_filas(resumen_edu, 10) xd
-subir_al_grupo resumen_edu en "ejercicios/ejercicio4_eda_data/salidas/eda_por_nivel_edu.csv" xd
-
-# 7. Cruce bidimensional: Nivel educativo y Sexo
-resumen_cruce = datos
-    |:v> juntar_a_la_grasa_por [nivel_edu, sex]
-    |:v> sacar_cuentas
-            registros = contar_papus(),
-            ingreso_prom = promedio(ingreso_mensual),
             esc_prom = promedio(anios_esc)
     |:v> ordenar_a_los_papus ingreso_prom de_arriba_a_abajo xd
 
-when haces "7) Cruce exploratorio por nivel educativo y sexo:" xd
-when haces ver_filas(resumen_cruce, 12) xd
-subir_al_grupo resumen_cruce en "ejercicios/ejercicio4_eda_data/salidas/eda_cruce_edu_sexo.csv" xd
+when haces ver_filas(resumen_edu, 5) xd
+subir_al_grupo resumen_edu en "ejercicios/ejercicio4_eda_data/salidas/eda_por_nivel_edu.csv" xd
 
-# 8. Segmentacion y valores extremos
-altos_ingresos = datos
-    |:v> but_te_enteras_que ingreso_mensual >= 20000
-    |:v> ordenar_a_los_papus ingreso_mensual de_arriba_a_abajo xd
-
-jovenes = datos |:v> but_te_enteras_que edad < 25 xd
-mayores = datos |:v> but_te_enteras_que edad >= 60 xd
-
-when haces "8) Segmentos destacados:" xd
-when haces "   - Personas con ingreso >= 20,000 : " + longitud_papu(altos_ingresos) xd
-when haces "   - Personas menores de 25 anios   : " + longitud_papu(jovenes) xd
-when haces "   - Personas de 60 anios o mas     : " + longitud_papu(mayores) xd
-when haces "   Top 5 registros con mayor ingreso mensual:" xd
-when haces ver_filas(altos_ingresos, 5) xd
-
-# 9. Visualizaciones exploratorias (PNG)
 graficar_momos_en_barras resumen_sexo titulo "Ingreso Promedio por Sexo" eje_x "sex" eje_y "ingreso_prom" guardar "ejercicios/ejercicio4_eda_data/salidas/eda_ingreso_por_sexo.png" xd
 graficar_momos_en_barras resumen_edu titulo "Ingreso Promedio por Nivel Educativo" eje_x "nivel_edu" eje_y "ingreso_prom" guardar "ejercicios/ejercicio4_eda_data/salidas/eda_ingreso_por_nivel_edu.png" xd
 graficar_momos_en_histograma datos titulo "Distribucion de Edades (data.xlsx)" eje_x "edad" eje_y "Frecuencia" guardar "ejercicios/ejercicio4_eda_data/salidas/eda_histograma_edad.png" xd
 graficar_momos_en_cajas datos titulo "Diagrama de Cajas: Ingreso Mensual" eje_x "ingreso_mensual" eje_y "Ingreso" guardar "ejercicios/ejercicio4_eda_data/salidas/eda_cajas_ingreso.png" xd
 graficar_momos_en_dispersion datos titulo "Anios de Escolaridad vs Ingreso Mensual" eje_x "anios_esc" eje_y "ingreso_mensual" guardar "ejercicios/ejercicio4_eda_data/salidas/eda_dispersion_esc_ingreso.png" xd
-
-when haces "=================================================================" xd
-when haces "  FIN EJERCICIO 4" xd
-when haces "=================================================================" xd

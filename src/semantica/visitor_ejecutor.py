@@ -12,6 +12,12 @@ vectoriales y tabulares.
 
 import math
 import os
+import time
+import tracemalloc
+try:
+    import resource
+except ImportError:
+    resource = None
 from src.parser.LenguajeMomoXDVisitor import LenguajeMomoXDVisitor
 from src.parser.LenguajeMomoXDParser import LenguajeMomoXDParser
 from src.core.datos_momeros import TablaMomo, SerieMomo, AgrupamientoMomo
@@ -63,6 +69,25 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
         self.tabla_actual = None  # Contexto activo para resolución de columnas en pipelines
         self.salidas_generadas = []
         self.graficas_generadas = []
+        self._perf_inicio_t = time.perf_counter()
+        self._perf_tracemalloc_iniciado = False
+
+    @staticmethod
+    def _obtener_rss_mb():
+        """Obtiene la memoria física máxima del proceso (Peak RSS) en MB."""
+        if os.path.exists("/proc/self/status"):
+            try:
+                with open("/proc/self/status", "r", encoding="utf-8") as f:
+                    for linea in f:
+                        if linea.startswith("VmHWM:"):
+                            return int(linea.split()[1]) / 1024.0
+            except OSError:
+                pass
+        if resource is not None:
+            rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            # En Linux ru_maxrss viene en KB; en macOS viene en bytes
+            return (rss / (1024.0 * 1024.0)) if os.uname().sysname == "Darwin" else (rss / 1024.0)
+        return 0.0
 
     def visitPrograma(self, ctx: LenguajeMomoXDParser.ProgramaContext):
         resultado = None
@@ -720,7 +745,7 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
         coleccion = self.ts.obtener(nombre_var, linea=ctx.start.line, columna=ctx.start.column)
         indice = self.visit(ctx.expresionAritmetica())
 
-        if isinstance(coleccion, (ListaMomera, list)):
+        if isinstance(coleccion, (ListaMomera, list, VectorMomo, SerieMomo)):
             try:
                 return coleccion[int(indice)]
             except Exception as e:
@@ -1361,6 +1386,47 @@ class VisitorEjecutor(LenguajeMomoXDVisitor):
                 x_val = self._normalizar_datos_para_ml(argumentos[1])
                 return argumentos[0].predecir(x_val)
             raise ErrorSemantico("'predecir_cluster_momero' requiere (modelo_kmeans, entrada).", linea=ctx.start.line, columna=ctx.start.column)
+
+        # --- Medición de Rendimiento (Tiempo y Memoria) ---
+        elif func_nombre_lower in ("iniciar_rendimiento", "iniciar_benchmark", "medir_inicio"):
+            if not tracemalloc.is_tracing():
+                tracemalloc.start()
+                self._perf_tracemalloc_iniciado = True
+            elif self._perf_tracemalloc_iniciado:
+                tracemalloc.reset_peak()
+            self._perf_inicio_t = time.perf_counter()
+            return True
+
+        elif func_nombre_lower in ("medir_rendimiento", "ver_rendimiento", "rendimiento_momo", "obtener_rendimiento"):
+            tiempo_ms = round((time.perf_counter() - self._perf_inicio_t) * 1000.0, 2)
+            if tracemalloc.is_tracing():
+                actual_b, pico_b = tracemalloc.get_traced_memory()
+                heap_actual_kb = round(actual_b / 1024.0, 2)
+                heap_pico_kb = round(pico_b / 1024.0, 2)
+                if self._perf_tracemalloc_iniciado:
+                    tracemalloc.stop()
+                    self._perf_tracemalloc_iniciado = False
+            else:
+                heap_actual_kb = 0.0
+                heap_pico_kb = 0.0
+
+            rss_mb = round(self._obtener_rss_mb(), 2)
+            metricas = MapaMomero({
+                "tiempo_ms": tiempo_ms,
+                "heap_actual_kb": heap_actual_kb,
+                "heap_pico_kb": heap_pico_kb,
+                "rss_mb": rss_mb,
+            })
+
+            if len(argumentos) >= 1 and argumentos[0] not in (None, ""):
+                etiqueta = str(argumentos[0])
+                print(
+                    f"[Rendimiento - {etiqueta}] "
+                    f"Tiempo: {tiempo_ms:.2f} ms | "
+                    f"Heap pico: {heap_pico_kb:.2f} KB | "
+                    f"RSS: {rss_mb:.2f} MB"
+                )
+            return metricas
 
         raise ErrorSemantico(f"Función desconocida o no definida: '{func_nombre}'", linea=ctx.start.line, columna=ctx.start.column)
 
