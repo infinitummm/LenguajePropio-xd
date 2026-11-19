@@ -1,0 +1,84 @@
+# =============================================================================
+# Ejercicio 5: Filtro Funcional de Numeros Primos del 1 al 100
+# Carga la lista del 1 al 100 guardada en datos/numeros_1_100.csv y aplica
+# una funcion de filtro en MomoLang XD.
+# =============================================================================
+
+when haces "=================================================================" xd
+when haces "  EJERCICIO 5: FILTRO FUNCIONAL DE NUMEROS PRIMOS (1 AL 100)" xd
+when haces "=================================================================" xd
+
+# 1. Cargar la lista de numeros del 1 al 100 guardada en la carpeta datos/
+tabla_numeros = pasa_el_pack "datos/numeros_1_100.csv" xd
+lista_numeros = tabla_numeros["numero"] xd
+
+when haces "Archivo cargado: datos/numeros_1_100.csv" xd
+when haces "Total de numeros cargados: " + longitud_papu(lista_numeros) xd
+when haces "Primeros 5 registros del archivo:" xd
+when haces ver_filas(tabla_numeros, 5) xd
+
+# 2. Predicado de primalidad
+momo_funcion es_primo(n)
+    si_el_papu es_entero(n) == 0 entonces
+        suelta_el_momo 0 xd
+    fin_del_momo xd
+
+    si_el_papu n < 2 entonces
+        suelta_el_momo 0 xd
+    fin_del_momo xd
+
+    si_el_papu n == 2 entonces
+        suelta_el_momo 1 xd
+    fin_del_momo xd
+
+    si_el_papu n % 2 == 0 entonces
+        suelta_el_momo 0 xd
+    fin_del_momo xd
+
+    divisor = 3 xd
+    mientras_el_papu divisor * divisor <= n haz_esto
+        si_el_papu n % divisor == 0 entonces
+            suelta_el_momo 0 xd
+        fin_del_momo xd
+        divisor = divisor + 2 xd
+    fin_del_bucle xd
+
+    suelta_el_momo 1 xd
+fin_de_la_funcion xd
+
+# 3. Funcion de filtro que recibe la lista y suelta unicamente los numeros primos
+momo_funcion filtrar_primos(coleccion)
+    solo_primos = filtrar_momo(coleccion, es_primo) xd
+    suelta_el_momo solo_primos xd
+fin_de_la_funcion xd
+
+momo_funcion acumular_suma(acum, valor)
+    suelta_el_momo acum + valor xd
+fin_de_la_funcion xd
+
+# 4. Aplicar la funcion de filtro sobre la lista cargada desde datos/
+primos_1_100 = filtrar_primos(lista_numeros) xd
+cantidad_primos = longitud_papu(primos_1_100) xd
+suma_primos = reducir_momo(primos_1_100, acumular_suma, 0) xd
+
+when haces "-----------------------------------------------------------------" xd
+when haces "Numeros primos encontrados del 1 al 100 (" + cantidad_primos + " primos):" xd
+when haces primos_1_100 xd
+when haces "-----------------------------------------------------------------" xd
+when haces "Cantidad total de primos: " + cantidad_primos xd
+when haces "Primer primo            : " + primos_1_100[0] xd
+when haces "Ultimo primo            : " + primos_1_100[cantidad_primos - 1] xd
+when haces "Suma de los primos      : " + suma_primos xd
+
+# 5. Exportar resultado filtrado a CSV
+filas_primos = [] xd
+para_cada_papu idx desde 0 hasta cantidad_primos - 1 haz_esto
+    agregar_papu(filas_primos, [idx + 1, primos_1_100[idx]]) xd
+fin_del_bucle xd
+
+tabla_primos = crear_tabla_momo(["posicion", "primo"], filas_primos) xd
+subir_al_grupo tabla_primos en "ejercicios/ejercicio5_filtro_primos/salidas/primos_1_100.csv" xd
+
+when haces "=================================================================" xd
+when haces "  FIN EJERCICIO 5" xd
+when haces "=================================================================" xd

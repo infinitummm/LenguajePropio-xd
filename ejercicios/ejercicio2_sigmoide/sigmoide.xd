@@ -1,0 +1,54 @@
+# =============================================================================
+# Ejercicio 2: Visualizacion de la Funcion Sigmoide en MomoLang XD
+# Formula: sigma(x) = 1 / (1 + e^(-x))
+# =============================================================================
+
+when haces "=================================================================" xd
+when haces "  EJERCICIO 2: VISUALIZACION DE LA FUNCION SIGMOIDE" xd
+when haces "=================================================================" xd
+
+momo_funcion sigmoide_manual(z)
+    suelta_el_momo 1 / (1 + exp_momo(0 - z)) xd
+fin_de_la_funcion xd
+
+momo_funcion derivada_sigmoide(s)
+    suelta_el_momo s * (1 - s) xd
+fin_de_la_funcion xd
+
+filas = [] xd
+
+# Evaluacion en el intervalo [-10.0, 10.0] con paso 0.5 (41 puntos)
+para_cada_papu i desde 0 hasta 40 haz_esto
+    x = (i - 20) * 0.5 xd
+    y_nativa = sigmoide(x) xd
+    y_manual = sigmoide_manual(x) xd
+    dy = derivada_sigmoide(y_nativa) xd
+    agregar_papu(filas, [x, y_nativa, y_manual, dy]) xd
+fin_del_bucle xd
+
+tabla_sigmoide = crear_tabla_momo(["x", "sigmoide", "sigmoide_manual", "derivada"], filas) xd
+
+when haces "Total de puntos evaluados en [-10, 10]: " + longitud_papu(tabla_sigmoide) xd
+when haces "Puntos clave de la funcion sigmoide:" xd
+when haces "  sigmoide(-10) = " + sigmoide(0 - 10) xd
+when haces "  sigmoide(-5)  = " + sigmoide(0 - 5) xd
+when haces "  sigmoide(0)   = " + sigmoide(0) + "  (punto de inflexion)" xd
+when haces "  sigmoide(5)   = " + sigmoide(5) xd
+when haces "  sigmoide(10)  = " + sigmoide(10) xd
+
+when haces "--- Muestra de la tabla de valores ---" xd
+when haces ver_filas(tabla_sigmoide, 15) xd
+
+resumen_sig = describir_tabla(tabla_sigmoide) xd
+when haces "--- Resumen estadistico de la curva ---" xd
+when haces ver_filas(resumen_sig, 10) xd
+
+subir_al_grupo tabla_sigmoide en "ejercicios/ejercicio2_sigmoide/salidas/sigmoide_datos.csv" xd
+
+graficar_momos_en_lineas tabla_sigmoide titulo "Funcion Sigmoide: 1 / (1 + EXP(-X))" eje_x "x" eje_y "sigmoide" guardar "ejercicios/ejercicio2_sigmoide/salidas/sigmoide_lineas.png" xd
+graficar_momos_en_dispersion tabla_sigmoide titulo "Funcion Sigmoide (Puntos de Dispersion)" eje_x "x" eje_y "sigmoide" guardar "ejercicios/ejercicio2_sigmoide/salidas/sigmoide_dispersion.png" xd
+graficar_momos_en_lineas tabla_sigmoide titulo "Derivada de la Sigmoide: s(x)*(1-s(x))" eje_x "x" eje_y "derivada" guardar "ejercicios/ejercicio2_sigmoide/salidas/sigmoide_derivada.png" xd
+
+when haces "=================================================================" xd
+when haces "  FIN EJERCICIO 2" xd
+when haces "=================================================================" xd

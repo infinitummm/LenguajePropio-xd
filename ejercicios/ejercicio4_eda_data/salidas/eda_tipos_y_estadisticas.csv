@@ -1,0 +1,7 @@
+columna,tipo,no_nulos,nulos,unicos,promedio,desviacion,minimo,mediana,maximo
+id,numerica,10280,0,10280,5140.5,2967.7247,1.0,5140.5,10280.0
+edad,numerica,10280,0,80,39.737,14.0416,12.0,39.0,98.0
+nivel_edu,categorica,10280,0,4,,,,,
+ingreso_mensual,numerica,10280,0,477,7362.3859,5897.3078,1000.0,6000.0,81000.0
+sex,categorica,10280,0,2,,,,,
+anios_esc,numerica,10280,0,23,9.8778,4.1979,0.0,9.0,22.0
