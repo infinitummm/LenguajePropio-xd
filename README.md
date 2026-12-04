@@ -16,7 +16,7 @@
 
 ##  ¿Qué es MomoLang XD y para qué sirve?
 
-En el mundo de la programación, a veces los lenguajes generales (como Python o Java) son como una navaja suiza: sirven para todo, pero para tareas muy específicas es mejor usar una herramienta diseñada a la medida. A esto le llamamos **Lenguaje de Dominio Específico (DSL)**.
+En el mundo de la programación, a veces los lenguajes generales (como Python o Java) son como una navaja suiza: sirven para todo, pero para tareas muy específicas es mejor usar una herramienta diseñada a la medida. A esto le llamamos **Lenguaje de Dominio Específico o DSL**.
 
 **MomoLang XD** es un DSL creado específicamente para hacer **ciencia de datos**. Su objetivo es permitirte escribir flujos de trabajo de datos de forma clara, ordenada y fácil de leer. Con este lenguaje puedes:
 * Cargar y guardar archivos de datos (CSV).
